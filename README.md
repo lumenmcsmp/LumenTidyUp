@@ -4,11 +4,11 @@
 
 Sort, fill stacks, restock and transfer for inventories and containers, with a **server-side fast path**, **item locks** and **Traveler's Backpack** support. Fabric, Minecraft 26.3. Install it on the client and, for the fast path, on the server.
 
-**Report issues to:** https://github.com/LeivurGargiulo/TidyUp/issues
+**Report issues to:** https://github.com/lumenmcsmp/TidyUp/issues
 
 An independent, from-scratch alternative inspired by the feature set of ClientSort and ItemLocks. It shares no code with either.
 
-**Recommends [LeivurUI](https://github.com/LeivurGargiulo/LeivurUI)** (shared GUI library) on the client for the options and policy screens, tooltips and toasts. Without it TidyUp still works with plain vanilla buttons and messages. The server does not need it. To build from source, put `leivurui-<version>+26.3.jar` in `libs/`.
+**Recommends [LeivurUI](https://github.com/lumenmcsmp/LeivurUI)** (shared GUI library) on the client for the options and policy screens, tooltips and toasts. Without it TidyUp still works with plain vanilla buttons and messages. The server does not need it. To build from source, put `leivurui-<version>+26.3.jar` in `libs/`.
 
 ## How it works
 - **Server has TidyUp:** one packet per operation. The server moves everything in one go, all-or-nothing: if item totals do not add up afterwards, the whole operation is rolled back.
