@@ -138,7 +138,9 @@ public class TidyUpClient implements ClientModInitializer {
         for (Slot slot : acs.getMenu().slots) {
             int x = win.tidyup$leftPos() + slot.x, y = win.tidyup$topPos() + slot.y;
             if (slot.container != mc.player.getInventory()) {
-                if (pol.ignoredSlots.contains(slot.index)) g.outline(x, y, 16, 16, 0xAA4090D0); // ignored by TidyUp
+                if (pol.ignoredSlots.contains(slot.index)) { // ignored by TidyUp: the same padlock, in blue
+                    drawPadlock(g, x, y, 0xFF4090D0, LockMark.scale(ClientConfig.get().lockMarkRadius));
+                }
                 continue;
             }
             if (!LockStore.isLocked(slot.getContainerSlot())) continue;
@@ -146,15 +148,23 @@ public class TidyUpClient implements ClientModInitializer {
             int mark = LockMark.argb(cc.lockMarkColor, cc.lockMarkOpacity);
             if (slot.hasItem()) {
                 if (cc.lockTintSlot) g.fill(x, y, x + 16, y + 16, (mark & 0x00FFFFFF) | ((((mark >>> 24) * 2 / 5) & 0xFF) << 24));
-                // corner mark: a filled circle
-                int rad = LockMark.clampRadius(cc.lockMarkRadius);
-                int cx = x + 16 - rad, cy = y + rad; // inside the slot's top-right corner
-                for (int dy = -rad; dy <= rad; dy++) {
-                    int w = LockMark.halfWidth(dy, rad);
-                    g.fill(cx - w, cy + dy, cx + w + 1, cy + dy + 1, mark);
-                }
+                drawPadlock(g, x, y, mark, LockMark.scale(cc.lockMarkRadius));
             } else {
                 g.outline(x, y, 16, 16, (mark & 0x00FFFFFF) | ((((mark >>> 24) * 2 / 3) & 0xFF) << 24)); // reserved, empty
+            }
+        }
+    }
+
+    /** The padlock icon inside a slot's top-right corner; {@code color} is ARGB, the outline keeps its alpha. */
+    private static void drawPadlock(net.minecraft.client.gui.GuiGraphicsExtractor g, int x, int y, int color, int sc) {
+        int ox = x + 16 - LockMark.ICON_W * sc + (sc > 1 ? 1 : 0), oy = y - (sc > 1 ? 1 : 0);
+        int dark = (color & 0xFF000000) | 0x101010;
+        for (int row = 0; row < LockMark.ICON_H; row++) {
+            String line = LockMark.ICON[row];
+            for (int col = 0; col < LockMark.ICON_W; col++) {
+                char c = line.charAt(col);
+                if (c == '.') continue;
+                g.fill(ox + col * sc, oy + row * sc, ox + (col + 1) * sc, oy + (row + 1) * sc, c == 'O' ? dark : color);
             }
         }
     }

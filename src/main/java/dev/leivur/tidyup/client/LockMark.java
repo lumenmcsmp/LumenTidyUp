@@ -1,18 +1,28 @@
 package dev.leivur.tidyup.client;
 
-/** Pure maths for the lock mark (a filled circle in the slot's top-right corner) so it can be unit tested. */
+/** Pure maths for the lock mark (a padlock icon in the slot's top-right corner) so it can be unit tested. */
 public final class LockMark {
     public static final int DEFAULT_RADIUS = 3, MAX_RADIUS = 8;
 
+    /** Padlock pixel art: 'O' = dark outline, 'X' = body (in the configured colour), '.' = nothing. */
+    public static final String[] ICON = {
+            "..OOO..",
+            ".OXXXO.",
+            ".OX.XO.",
+            ".OX.XO.",
+            "OOOOOOO",
+            "OXXXXXO",
+            "OXXOXXO",
+            "OXXXXXO",
+            "OOOOOOO",
+    };
+    public static final int ICON_W = ICON[0].length(), ICON_H = ICON.length, MAX_SCALE = 2;
+
     private LockMark() {}
 
-    /** Half the width of the circle's row at {@code dy} rows from its centre (the row is {@code 2*w+1} wide). */
-    public static int halfWidth(int dy) {
-        return halfWidth(dy, DEFAULT_RADIUS);
-    }
-
-    public static int halfWidth(int dy, int radius) {
-        return (int) Math.round(Math.sqrt(radius * radius + 0.5 - (double) dy * dy));
+    /** Whole pixels per icon pixel for a configured size (1..MAX_RADIUS): 1 up to 4, 2 from 5 on. */
+    public static int scale(int radius) {
+        return Math.max(1, Math.min(MAX_SCALE, Math.round(clampRadius(radius) / 3f)));
     }
 
     public static int clampRadius(int r) {

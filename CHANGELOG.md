@@ -1,5 +1,8 @@
 # Changelog
 
+## 0.3.7
+- Locked slots now show a padlock icon (dark outline, body in the configured colour) instead of the small coloured circle. Slots of containers and backpacks that TidyUp ignores show the same padlock in blue instead of a blue square. The size option picks a small (1-4) or large (5+) padlock. Client-only, compatible with 0.3.5 servers.
+
 ## 0.3.6
 - Fix: the lock marks were drawn over item previews (e.g. the shulker contents of Easy Shulker Boxes). They are now drawn before the carried item and the tooltip. Client-only, compatible with 0.3.5 servers.
 

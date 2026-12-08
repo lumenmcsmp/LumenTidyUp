@@ -132,7 +132,7 @@
   "tidyup.corner.grid": "Grilla del contenedor (arriba a la izquierda)",
   "tidyup.ui.lock_mark_color": "Color de la marca de bloqueo (#RRGGBB)",
   "tidyup.ui.lock_mark_opacity": "Opacidad de la marca de bloqueo (%)",
-  "tidyup.ui.lock_mark_size": "Tamaño de la marca de bloqueo (radio, px)",
+  "tidyup.ui.lock_mark_size": "Tamaño del candado (1-4 chico, 5+ grande)",
   "tidyup.screen_button.sort_top": "TidyUp: ordenar mochila (arriba)",
   "tidyup.ui.backpack_offset_x": "Mochila: desplazamiento extra X",
   "tidyup.ui.backpack_offset_y": "Mochila: desplazamiento extra Y",

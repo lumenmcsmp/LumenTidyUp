@@ -132,7 +132,7 @@
   "tidyup.corner.grid": "Container grid (top-left)",
   "tidyup.ui.lock_mark_color": "Lock mark colour (#RRGGBB)",
   "tidyup.ui.lock_mark_opacity": "Lock mark opacity (%)",
-  "tidyup.ui.lock_mark_size": "Lock mark size (radius, px)",
+  "tidyup.ui.lock_mark_size": "Lock icon size (1-4 small, 5+ large)",
   "tidyup.screen_button.sort_top": "TidyUp: sort backpack (top)",
   "tidyup.ui.backpack_offset_x": "Backpack: extra offset X",
   "tidyup.ui.backpack_offset_y": "Backpack: extra offset Y",

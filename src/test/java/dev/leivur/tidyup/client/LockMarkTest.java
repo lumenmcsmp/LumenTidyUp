@@ -6,11 +6,21 @@ import org.junit.jupiter.api.Test;
 
 class LockMarkTest {
     @Test
-    void circleIsSymmetricAndRound() {
-        for (int dy = 0; dy <= LockMark.DEFAULT_RADIUS; dy++) assertEquals(LockMark.halfWidth(dy), LockMark.halfWidth(-dy));
-        assertEquals(3, LockMark.halfWidth(0));
-        assertTrue(LockMark.halfWidth(3) < LockMark.halfWidth(0));
-        assertTrue(LockMark.halfWidth(3) >= 1);
+    void padlockIconIsRectangularAndSymmetric() {
+        for (String row : LockMark.ICON) {
+            assertEquals(LockMark.ICON_W, row.length());
+            assertTrue(row.matches("[.OX]+"));
+            assertEquals(row, new StringBuilder(row).reverse().toString());
+        }
+        assertTrue(LockMark.ICON_H <= 16 && LockMark.ICON_W <= 16);
+    }
+
+    @Test
+    void iconScaleGrowsWithSizeAndFitsTheSlot() {
+        assertEquals(1, LockMark.scale(LockMark.DEFAULT_RADIUS));
+        assertEquals(1, LockMark.scale(1));
+        assertEquals(LockMark.MAX_SCALE, LockMark.scale(LockMark.MAX_RADIUS));
+        assertTrue(LockMark.ICON_W * LockMark.scale(99) <= 16 + 2);
     }
 
     @Test
@@ -35,7 +45,5 @@ class LockMarkTest {
     void radiusIsClampedAndScales() {
         assertEquals(1, LockMark.clampRadius(-5));
         assertEquals(LockMark.MAX_RADIUS, LockMark.clampRadius(99));
-        assertEquals(6, LockMark.halfWidth(0, 6));
-        assertTrue(LockMark.halfWidth(0, 6) > LockMark.halfWidth(0, 2));
     }
 }
