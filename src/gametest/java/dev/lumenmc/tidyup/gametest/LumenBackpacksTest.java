@@ -45,7 +45,7 @@ final class LumenBackpacksTest {
         ItemStack bag = ModItems.backpack();
         WornBackpack.set(player, bag);
         StackContainer c = new StackContainer(bag, BackpackLayout.TOTAL, BackpackData::read, BackpackData::write, () -> {});
-        OpenData data = new OpenData(3, true, true, -1, true, LumenBackpacks.id("forest"), "");
+        OpenData data = new OpenData(27, true, true, -1, true, LumenBackpacks.id("forest"), "");
         BackpackMenu menu = new BackpackMenu(900, inv, data, c, new BackpackRef.Worn());
         player.containerMenu = menu;
         Item[] types = {Items.STONE, Items.DIRT, Items.SAND, Items.COAL, Items.BREAD, Items.APPLE, Items.GRAVEL, Items.OAK_LOG};
@@ -105,10 +105,84 @@ final class LumenBackpacksTest {
         ck.accept(controlRowIntact(menu, ctlBefore), "transfers changed the control row");
 
         refill(player, ck);
+        scrolled(player, ck);
         player.containerMenu = player.inventoryMenu;
         WornBackpack.set(player, ItemStack.EMPTY);
         inv.clearContent();
         System.out.println("[LumenTidyUp test] lumenbackpacks integration ok");
+    }
+
+    /** 108-slot backpack: the window shows 5 rows, but sort / transfer must act on the whole container, whatever the scroll. */
+    private static void scrolled(ServerPlayer player, BiConsumer<Boolean, String> ck) {
+        Inventory inv = player.getInventory();
+        for (int scrollRow : new int[] {7, 3, 0}) {
+            inv.clearContent();
+            ItemStack bag = ModItems.backpack();
+            WornBackpack.set(player, bag);
+            StackContainer c = new StackContainer(bag, BackpackLayout.TOTAL, BackpackData::read, BackpackData::write, () -> {});
+            OpenData data = new OpenData(108, true, true, -1, true, LumenBackpacks.id("forest"), "");
+            BackpackMenu menu = new BackpackMenu(901, inv, data, c, new BackpackRef.Worn());
+            player.containerMenu = menu;
+            String tag = "[108 slots, scroll row " + scrollRow + "] ";
+            Item[] types = {Items.STONE, Items.DIRT, Items.SAND, Items.COAL, Items.BREAD, Items.APPLE, Items.GRAVEL, Items.OAK_LOG, Items.GOLD_INGOT, Items.IRON_INGOT};
+            java.util.Random rnd = new java.util.Random(11 + scrollRow);
+            // scattered over all 108 slots (hidden rows included), with gaps and split stacks of the same item
+            for (int i = 0; i < 108; i++) if (rnd.nextInt(10) < 6) c.setItem(i, new ItemStack(types[rnd.nextInt(types.length)], 1 + rnd.nextInt(64)));
+            ItemStack core = ModItems.power(ModItems.CORE), pick = new ItemStack(Items.IRON_PICKAXE);
+            c.setItem(BackpackLayout.POWER_SLOT, core);
+            c.setItem(BackpackLayout.TOOL_SLOT, pick);
+            menu.scrollTo(scrollRow);
+            menu.refreshUi(); // the power item was set after the menu was built
+            ck.accept(menu.scrollRow() == scrollRow, tag + "scrolled to the row, got " + menu.scrollRow());
+            int ctl = menu.controlStart();
+            ItemStack[] ctlBefore = new ItemStack[BackpackLayout.COLUMNS];
+            for (int i = 0; i < ctlBefore.length; i++) ctlBefore[i] = menu.view().getItem(ctl + i).copy();
+            Map<String, Long> before = total(inv, c);
+
+            op(player, menu, Op.SORT, 0, 0L);
+            boolean gap = false;
+            int lastId = -1, filled = 0;
+            for (int i = 0; i < 108; i++) {
+                ItemStack st = c.getItem(i);
+                if (st.isEmpty()) gap = true;
+                else {
+                    filled++;
+                    ck.accept(!gap, tag + "storage not compacted at real slot " + i);
+                    int id = BuiltInRegistries.ITEM.getId(st.getItem());
+                    ck.accept(id >= lastId, tag + "storage not in id order at real slot " + i);
+                    lastId = id;
+                }
+            }
+            ck.accept(filled > 0 && filled < 108 - 10, tag + "sort should have merged the stacks, filled=" + filled);
+            ck.accept(total(inv, c).equals(before), tag + "sort changed the per-item totals");
+            ck.accept(c.getItem(BackpackLayout.POWER_SLOT) == core && c.getItem(BackpackLayout.TOOL_SLOT) == pick, tag + "sort touched power/tool");
+            ck.accept(menu.scrollRow() == scrollRow, tag + "sort moved the scroll to " + menu.scrollRow());
+            ck.accept(controlRowIntact(menu, ctlBefore), tag + "sort changed the control row");
+
+            // inventory -> backpack reaches the hidden rows too (first free storage slot, whatever is shown)
+            for (int i = 9; i < 36; i++) inv.setItem(i, new ItemStack(types[rnd.nextInt(types.length)], 1 + rnd.nextInt(64)));
+            Map<String, Long> b2 = total(inv, c);
+            op(player, menu, Op.TRANSFER, 1, 0L);
+            ck.accept(total(inv, c).equals(b2), tag + "transfer in not conserved");
+            boolean rowsEmpty = true;
+            for (int i = 9; i < 36; i++) rowsEmpty &= inv.getItem(i).isEmpty();
+            ck.accept(rowsEmpty, tag + "transfer in left items although the backpack has room in hidden rows");
+            ck.accept(c.getItem(BackpackLayout.POWER_SLOT) == core && c.getItem(BackpackLayout.TOOL_SLOT) == pick, tag + "transfer touched power/tool");
+            ck.accept(controlRowIntact(menu, ctlBefore), tag + "transfer in changed the control row");
+
+            // backpack -> inventory takes from hidden rows too: everything that fits leaves
+            op(player, menu, Op.TRANSFER, 0, 0L);
+            ck.accept(total(inv, c).equals(b2), tag + "transfer out not conserved");
+            int left = 0;
+            for (int i = 0; i < 108; i++) if (!c.getItem(i).isEmpty()) left++;
+            boolean invFull = true;
+            for (int i = 9; i < 36; i++) invFull &= !inv.getItem(i).isEmpty();
+            ck.accept(left == 0 || invFull, tag + "transfer out left " + left + " backpack stacks although the inventory has room");
+            ck.accept(controlRowIntact(menu, ctlBefore), tag + "transfer out changed the control row");
+        }
+        inv.clearContent();
+        player.containerMenu = player.inventoryMenu;
+        WornBackpack.set(player, ItemStack.EMPTY);
     }
 
     private static void refill(ServerPlayer player, BiConsumer<Boolean, String> ck) {

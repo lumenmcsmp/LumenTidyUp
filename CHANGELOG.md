@@ -1,5 +1,11 @@
 # Changelog
 
+## 0.5.2
+- LumenBackpacks 0.4.0 (sizes 27/54/81/108 with scrolling): Sort / Fill / Restock / Transfer in the backpack window now act on the whole container, including the rows scrolled out of view, not only the 5 visible rows. The control row (scroll up/down, indicator, look, wear, switch, ender chest) and the power and tool slots are never touched; the scroll position does not change, and the full window state is resent after each operation. Ignored slots still apply to the rows shown.
+- Keybinds are now unbound by default; assign them in Controls. The options, lock and bypass keys used to default to N, C and B. Existing saved bindings in options.txt are kept.
+- `recommends` lumenbackpacks >= 0.4.0; built against 0.4.0.
+- Tests: new server tests with a 108-slot backpack scrolled to rows 7, 3 and 0 (sort leaves everything compacted and ordered, per-item totals identical, control row and power/tool unchanged; transfers in and out reach hidden rows). Mutation check: with the old filter (visible slots only) these tests fail.
+
 ## 0.5.1
 - Fix for LumenBackpacks 0.3.0 (its window is now a vanilla chest window with a control row): the slot filter used the old 54-slot layout and would have counted the control row (fillers, power and tool slots) as storage. It now uses the window's real storage size, so Sort / Fill / Restock / Transfer never touch the control row.
 - Built against LumenBackpacks 0.3.0; tests also check the control row stays unchanged.

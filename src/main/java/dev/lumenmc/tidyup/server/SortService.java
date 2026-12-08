@@ -82,6 +82,7 @@ public final class SortService {
         }
         for (Slot s : touched) s.setChanged();
         menu.broadcastChanges();
+        dev.lumenmc.tidyup.compat.LumenBackpacksCompat.resync(menu);
         return new Result(moved == 0 ? NOTHING : OK, moved);
     }
 

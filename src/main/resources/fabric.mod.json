@@ -24,7 +24,7 @@
     "java": ">=25",
     "fabric-api": "*"
   },
-  "recommends": { "lumenui": ">=0.3.0" },
-  "suggests": { "modmenu": "*", "lumenbackpacks": ">=0.1.0" },
+  "recommends": { "lumenui": ">=0.3.0", "lumenbackpacks": ">=0.4.0" },
+  "suggests": { "modmenu": "*" },
   "icon": "assets/lumentidyup/icon.png"
 }

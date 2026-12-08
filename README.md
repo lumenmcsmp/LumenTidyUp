@@ -29,10 +29,10 @@ An independent, from-scratch alternative inspired by the feature set of ClientSo
 - **Hotbar is skipped by default** (never sorted, filled or used as a destination); the *Include hotbar* option turns it on
 - Middle-click on a slot sorts that side; Shift / Ctrl / Alt pick the alternative sort orders
 - Buttons next to the window, a key for every operation, per-menu **policies**: which operations show a button, work with keys only, or are off; slots to ignore; sort on open
-- **Item locks**: hold `C` and left-click one of your slots to lock it. Locked slots cannot be clicked, shift-clicked, swapped, dropped or gathered by a double-click, even by other mods, unless you hold `B`. An empty locked slot is reserved: sorting never fills it. Locks are saved per world or server and sent with every operation, so the server respects them too
+- **Item locks**: hold the lock key (assign it in Controls) and left-click one of your slots to lock it. Locked slots cannot be clicked, shift-clicked, swapped, dropped or gathered by a double-click, even by other mods, unless you hold the bypass key. An empty locked slot is reserved: sorting never fills it. Locks are saved per world or server and sent with every operation, so the server respects them too
 - Hold the lock key and click a container slot to make LumenTidyUp ignore it in that menu
 - **Traveler's Backpack**: only storage slots are sorted; slots marked unsortable or reserved (memory) in the backpack settings are left alone; the backpack's own sort buttons are hidden while LumenTidyUp replaces them (option)
-- **LumenBackpacks** (optional, 0.5.0+): inside the backpack window Sort / Fill / Restock / Transfer and their buttons and keys work on the storage slots only; the power and tool slots are never touched. Item locks still apply. With the mod on the server (needs LumenTidyUp there too):
+- **LumenBackpacks** (optional, 0.5.0+): inside the backpack window Sort / Fill / Restock / Transfer and their buttons and keys work on the backpack's WHOLE storage (27 to 108 slots, also the rows scrolled out of view, 0.5.2); the control row (scroll, look, wear, switch, ender chest) and the power and tool slots are never touched, and sorting never changes the scroll position. Item locks still apply. With the mod on the server (needs LumenTidyUp there too):
   - **Hotbar refill**: when the last item of a hotbar slot is used up (block placed, food eaten, tool broken) the slot is refilled from your backpacks (worn first), loose items before shulkers, then from the shulkers inside them. Dropping the item, swapping it to the off hand, or moving it with the inventory open does not count. Locked hotbar slots are skipped.
   - **Fill stacks / Restock in the plain inventory** (key or `/tidyup fill|restock`) pull from the backpacks the same way instead of doing nothing.
   - Server config `lumentidyup-server.json`: `backpackRefill` (automatic hotbar refill and the actions, default on), `backpackRefillShulkers` (also from shulkers inside backpacks, default on), `backpackRefillOnAction` (default on). `/tidyup admin backpackrefill <true|false>`. Without LumenBackpacks nothing changes.
@@ -42,13 +42,15 @@ An independent, from-scratch alternative inspired by the feature set of ClientSo
 | Key | Action |
 | --- | --- |
 | Middle click | Sort the side under the cursor |
-| `C` (hold) + click | Lock / unlock a slot |
-| `B` (hold) | Use locked slots |
-| `N` | Open the options |
-| unbound | Sort, Fill stacks, Restock, Transfer (rebindable) |
+| Lock key (hold) + click | Lock / unlock a slot |
+| Bypass key (hold) | Use locked slots |
+| Options key | Open the options |
+| Sort, Fill stacks, Restock, Transfer | Actions with their own keys |
+
+Keybinds are unbound by default (0.5.2, project rule: no Lumen mod binds a default key); assign them in Controls. Middle click works without any key.
 
 ## Config
-- Client: `config/lumentidyup-client.json` (also the options screen: key `N` or Mod Menu). Shulkers (0.3.0): `useShulkers` (items go into shulkers that already hold them, never out), `sortInsideShulkers`, `shulkerExcludeUniform`. Sort puts shulkers last, grouped by content; the new button/op "inventory to shulkers" fills a container's shulkers (matching ones first, then empty). The request packet changed in 0.3.0, so client and server must both be 0.3.0.
+- Client: `config/lumentidyup-client.json` (also the options screen: the Options key, once assigned, or Mod Menu). Shulkers (0.3.0): `useShulkers` (items go into shulkers that already hold them, never out), `sortInsideShulkers`, `shulkerExcludeUniform`. Sort puts shulkers last, grouped by content; the new button/op "inventory to shulkers" fills a container's shulkers (matching ones first, then empty). The request packet changed in 0.3.0, so client and server must both be 0.3.0.
 - Button placement (0.3.1): `buttonCorner` `GRID` (default) puts the buttons in a grid at an open container's top-left; any other corner (with `buttonsHorizontal` or vertical) puts them in one strip there instead. The lock mark is a circle: `lockMarkColor` (`#RRGGBB`), `lockMarkOpacity` (0-100) and `lockMarkRadius` (1-8), all in the options screen under Locks. Middle click sorts anywhere inside the window (the container side if there is one). Backpacks get an extra sort button on the window's top edge, and button strips are kept on screen. `backpackButtonOffsetX/Y` shift the buttons only while a backpack is open (e.g. to clear its addon toggles).
 - Server: `config/lumentidyup-server.json` (`enabled`, `cooldownTicks`, `blockedMenus`). A broken file is never overwritten.
 - Locks: `config/lumentidyup-locks.json`
@@ -56,6 +58,6 @@ An independent, from-scratch alternative inspired by the feature set of ClientSo
 ## Building
 `./gradlew build`; headless server test: `./gradlew runServerTest` (item conservation, locks, ordering, a 400-run fuzz with shulkers that checks every total including shulker contents, and the LumenBackpacks integration with the real mod loaded).
 
-Not combined with ItemLocks: both use `C` and `B` by default, so remove ItemLocks.
+Not combined with ItemLocks: it locks slots too, so remove ItemLocks.
 
 MIT licensed.

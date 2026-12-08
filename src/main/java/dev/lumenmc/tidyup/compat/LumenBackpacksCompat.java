@@ -22,9 +22,17 @@ public final class LumenBackpacksCompat {
         return LOADED && LumenBackpacksImpl.isBackpackMenu(menu);
     }
 
-    /** In a LumenBackpacks window keeps only the storage slots (not the power and tool slots); other menus pass through. */
+    /**
+     * In a LumenBackpacks window (server side) returns slots over the backpack's WHOLE storage, scrolled out rows included,
+     * and never the control row, power or tool slot; other menus pass through.
+     */
     public static List<Slot> filter(AbstractContainerMenu menu, List<Slot> other) {
         return LOADED ? LumenBackpacksImpl.filter(menu, other) : other;
+    }
+
+    /** After an operation in a backpack window: resends the full window state. No-op elsewhere. */
+    public static void resync(AbstractContainerMenu menu) {
+        if (LOADED) LumenBackpacksImpl.resync(menu);
     }
 
     /**

@@ -50,11 +50,11 @@ public class LumenTidyUpClient implements ClientModInitializer {
         restockKey = key("restock", cat);
         transferKey = key("transfer", cat);
         optionsKey = KeyMappingHelper.registerKeyMapping(new KeyMapping("key.lumentidyup.options",
-                InputConstants.Type.KEYBOARD, InputConstants.KEY_N, cat));
+                InputConstants.Type.KEYBOARD, InputConstants.UNKNOWN.getValue(), cat));
         LockGuard.lockKey = KeyMappingHelper.registerKeyMapping(new KeyMapping("key.lumentidyup.lock",
-                InputConstants.Type.KEYBOARD, InputConstants.KEY_C, cat));
+                InputConstants.Type.KEYBOARD, InputConstants.UNKNOWN.getValue(), cat));
         LockGuard.bypassKey = KeyMappingHelper.registerKeyMapping(new KeyMapping("key.lumentidyup.bypass",
-                InputConstants.Type.KEYBOARD, InputConstants.KEY_B, cat));
+                InputConstants.Type.KEYBOARD, InputConstants.UNKNOWN.getValue(), cat));
 
         ClientPlayNetworking.registerGlobalReceiver(ServerInfo.TYPE, (p, ctx) -> ctx.client().execute(() -> ClientState.setInfo(p)));
         ClientPlayNetworking.registerGlobalReceiver(OpResult.TYPE, (p, ctx) -> ctx.client().execute(() -> onResult(ctx.client(), p)));
