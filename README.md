@@ -6,11 +6,11 @@ Sort, fill stacks, restock and transfer for inventories and containers, with a *
 
 **Renamed from TidyUp** (0.4.0). The mod id is now `lumentidyup`; this jar replaces the old `tidyup` jar on client and server. Configs `tidyup-*.json` are copied once to `lumentidyup-*.json` on first start (the old files stay). The network channels changed, so old 0.3.x clients/servers do not talk to 0.4.0 (they stay inert). Saved screen-button positions are reset. The `/tidyup` command is unchanged.
 
-**Report issues to:** https://github.com/lumenmcsmp/TidyUp/issues
+**Report issues to:** https://github.com/lumenmcsmp/LumenTidyUp/issues
 
 An independent, from-scratch alternative inspired by the feature set of ClientSort and ItemLocks. It shares no code with either.
 
-**Recommends [LumenUI](https://github.com/lumenmcsmp/LeivurUI)** (repo name still LeivurUI) (shared GUI library) on the client for the options and policy screens, tooltips and toasts. Without it LumenTidyUp still works with plain vanilla buttons and messages. The server does not need it. To build from source, put `lumenui-<version>+26.3.jar` in `libs/`.
+**Recommends [LumenUI](https://github.com/lumenmcsmp/LumenUI)** (repo name still LeivurUI) (shared GUI library) on the client for the options and policy screens, tooltips and toasts. Without it LumenTidyUp still works with plain vanilla buttons and messages. The server does not need it. To build from source, put `lumenui-<version>+26.3.jar` in `libs/`.
 
 ## How it works
 - **Server has LumenTidyUp:** one packet per operation. The server moves everything in one go, all-or-nothing: if item totals do not add up afterwards, the whole operation is rolled back.

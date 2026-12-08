@@ -3,12 +3,12 @@
   "id": "lumentidyup",
   "version": "${version}",
   "name": "LumenTidyUp",
-  "description": "Sort, stack-fill, restock and transfer for inventories and containers, with a server-side fast path, item locks and Traveler's Backpack support.\n\nReport issues to: https://github.com/lumenmcsmp/TidyUp/issues",
+  "description": "Sort, stack-fill, restock and transfer for inventories and containers, with a server-side fast path, item locks and Traveler's Backpack support.\n\nReport issues to: https://github.com/lumenmcsmp/LumenTidyUp/issues",
   "authors": ["LumenMC"],
   "contact": {
-    "homepage": "https://github.com/lumenmcsmp/TidyUp",
-    "sources": "https://github.com/lumenmcsmp/TidyUp",
-    "issues": "https://github.com/lumenmcsmp/TidyUp/issues"
+    "homepage": "https://github.com/lumenmcsmp/LumenTidyUp",
+    "sources": "https://github.com/lumenmcsmp/LumenTidyUp",
+    "issues": "https://github.com/lumenmcsmp/LumenTidyUp/issues"
   },
   "license": "MIT",
   "environment": "*",
