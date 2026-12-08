@@ -1,8 +1,8 @@
 {
   "schemaVersion": 1,
-  "id": "tidyup",
+  "id": "lumentidyup",
   "version": "${version}",
-  "name": "TidyUp",
+  "name": "LumenTidyUp",
   "description": "Sort, stack-fill, restock and transfer for inventories and containers, with a server-side fast path, item locks and Traveler's Backpack support.\n\nReport issues to: https://github.com/lumenmcsmp/TidyUp/issues",
   "authors": ["LumenMC"],
   "contact": {
@@ -13,18 +13,18 @@
   "license": "MIT",
   "environment": "*",
   "entrypoints": {
-    "main": ["dev.leivur.tidyup.TidyUp"],
-    "client": ["dev.leivur.tidyup.client.TidyUpClient"],
-    "modmenu": ["dev.leivur.tidyup.client.gui.ModMenuIntegration"]
+    "main": ["dev.lumenmc.tidyup.LumenTidyUp"],
+    "client": ["dev.lumenmc.tidyup.client.LumenTidyUpClient"],
+    "modmenu": ["dev.lumenmc.tidyup.client.gui.ModMenuIntegration"]
   },
-  "mixins": ["tidyup.mixins.json"],
+  "mixins": ["lumentidyup.mixins.json"],
   "depends": {
     "fabricloader": ">=0.19.3",
     "minecraft": "~26.3-",
     "java": ">=25",
     "fabric-api": "*"
   },
-  "recommends": { "leivurui": ">=0.2.0" },
+  "recommends": { "lumenui": ">=0.3.0" },
   "suggests": { "modmenu": "*" },
-  "icon": "assets/tidyup/icon.png"
+  "icon": "assets/lumentidyup/icon.png"
 }

@@ -1,7 +1,0 @@
-{
-  "required": true,
-  "package": "dev.leivur.tidyup.mixin",
-  "compatibilityLevel": "JAVA_21",
-  "client": ["AbstractContainerScreenAccessor", "AbstractContainerScreenMixin", "MultiPlayerGameModeMixin", "BackpackSortingButtonsMixin"],
-  "injectors": { "defaultRequire": 1 }
-}

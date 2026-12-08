@@ -7,4 +7,4 @@ pluginManagement {
     }
 }
 
-rootProject.name = "TidyUp"
+rootProject.name = "LumenTidyUp"

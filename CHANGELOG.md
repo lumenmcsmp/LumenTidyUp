@@ -1,5 +1,12 @@
 # Changelog
 
+## 0.4.0
+- Renamed from TidyUp to LumenTidyUp. Mod id `tidyup` -> `lumentidyup`, jar `lumentidyup-<ver>+26.3.jar`, Java package `dev.leivur.tidyup` -> `dev.lumenmc.tidyup`, lang keys, assets and mixin config renamed. Remove the old `tidyup` jar when installing.
+- Network channel ids moved to the `lumentidyup` namespace: 0.3.x clients/servers are inert against 0.4.0, so update both sides together.
+- Configs `config/tidyup-client|server|locks.json` are copied once to `config/lumentidyup-*.json` on first start; the old files are left in place.
+- Uses LumenUI (renamed from LeivurUI) >= 0.3.0 as the optional client library. Saved positions of the screen buttons are reset (their ids are now `lumentidyup:*`).
+- Traveler's Backpack compat unchanged. The `/tidyup` command keeps its name.
+
 ## 0.3.7
 - Locked slots now show a padlock icon (dark outline, body in the configured colour) instead of the small coloured circle. Slots of containers and backpacks that TidyUp ignores show the same padlock in blue instead of a blue square. The size option picks a small (1-4) or large (5+) padlock. Client-only, compatible with 0.3.5 servers.
 
