@@ -171,7 +171,8 @@ public final class SortService {
         for (Slot s : usable) {
             if (queue.isEmpty()) break;
             ItemStack next = queue.peekFirst();
-            if (!s.mayPlace(next)) continue;
+            // a backpack's own slots take back what was already inside, even when it is over the size cap
+            if (!dev.lumenmc.tidyup.compat.LumenBackpacksCompat.isStorage(s) && !s.mayPlace(next)) continue;
             queue.pollFirst();
             int put = Math.min(next.getCount(), s.getMaxStackSize(next));
             s.set(next.copyWithCount(put));

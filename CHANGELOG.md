@@ -1,5 +1,10 @@
 # Changelog
 
+## 0.5.4
+- LumenBackpacks 0.4.2 size cap (1,000,000 bytes per backpack): Transfer / Fill / Restock / To shulkers can no longer grow a backpack past it, shulkers inside it included. What does not fit stays where it was. Sorting and moving things within the backpack still works, also on a backpack already over the cap.
+- Fix: To shulkers (and Sort with shulkers on) could put a backpack, or a bundle carrying one, inside a shulker.
+- Built against LumenBackpacks 0.4.2.
+
 ## 0.5.3
 - Fix (item duplication): sorting the container side of a villager / wandering trader window moved the trade preview into the second payment slot, giving the item without paying. The trade output slot is now never part of any operation.
 - Fix: a request with a side (scope) outside 0-3 is refused. Requests from a player who is already disconnecting are refused.

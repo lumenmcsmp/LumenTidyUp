@@ -4,6 +4,7 @@ import net.minecraft.core.NonNullList;
 import net.minecraft.core.component.DataComponents;
 import net.minecraft.world.item.BlockItem;
 import net.minecraft.world.item.ItemStack;
+import net.minecraft.world.item.component.CustomData;
 import net.minecraft.world.item.component.ItemContainerContents;
 import net.minecraft.world.level.block.ShulkerBoxBlock;
 
@@ -19,6 +20,25 @@ public final class ShulkerContents {
     /** A single shulker box item (stacked shulkers, e.g. from Carpet, are left alone). */
     public static boolean isShulker(ItemStack s) {
         return s.getCount() == 1 && s.getItem() instanceof BlockItem bi && bi.getBlock() instanceof ShulkerBoxBlock;
+    }
+
+    /**
+     * Whether the stack is a LumenBackpacks backpack, or a box / bundle carrying one. Detected by {@code custom_data} alone, so it
+     * needs no dependency. Such a stack is never put inside a shulker.
+     */
+    public static boolean holdsBackpack(ItemStack stack) {
+        return holdsBackpack(stack, 0);
+    }
+
+    private static boolean holdsBackpack(ItemStack stack, int depth) {
+        if (stack.isEmpty()) return false;
+        CustomData data = stack.get(DataComponents.CUSTOM_DATA);
+        if (data != null && data.copyTag().getStringOr("lumenbackpacks", "").equals("backpack")) return true;
+        if (depth > 4) return true; // absurdly deep: refuse
+        var box = stack.get(DataComponents.CONTAINER);
+        if (box != null && box.nonEmptyItemCopyStream().anyMatch(s -> holdsBackpack(s, depth + 1))) return true;
+        var bundle = stack.get(DataComponents.BUNDLE_CONTENTS);
+        return bundle != null && bundle.itemCopies().anyMatch(s -> holdsBackpack(s, depth + 1));
     }
 
     /** Always re-read from the live stack: another mod may have changed it since the last look. */

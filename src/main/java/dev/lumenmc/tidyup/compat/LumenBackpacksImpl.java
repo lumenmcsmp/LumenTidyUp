@@ -3,6 +3,7 @@ package dev.lumenmc.tidyup.compat;
 import dev.lumenmc.backpacks.BackpackLayout;
 import dev.lumenmc.backpacks.BackpackMenu;
 import dev.lumenmc.backpacks.BackpackRules;
+import dev.lumenmc.backpacks.BackpackSize;
 import dev.lumenmc.backpacks.api.ItemContainerView;
 import dev.lumenmc.backpacks.api.ItemContainers;
 import dev.lumenmc.tidyup.logic.BackpackSlots;
@@ -15,6 +16,7 @@ import java.util.function.Predicate;
 import net.minecraft.resources.Identifier;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.Container;
+import net.minecraft.world.SimpleContainer;
 import net.minecraft.world.inventory.AbstractContainerMenu;
 import net.minecraft.world.inventory.Slot;
 import net.minecraft.world.item.ItemStack;
@@ -69,8 +71,16 @@ final class LumenBackpacksImpl {
 
         @Override
         public boolean mayPlace(ItemStack stack) {
-            return BackpackRules.canPlace(real, stack);
+            return BackpackRules.canPlace(real, stack) && LumenBackpacksCompat.fitsSize(this, stack);
         }
+    }
+
+    static boolean isStorage(Slot slot) {
+        return slot instanceof StorageSlot;
+    }
+
+    static boolean fitsSize(Slot slot, ItemStack stack) {
+        return !(slot instanceof StorageSlot s && s.container instanceof SimpleContainer c) || BackpackSize.fits(c.getItems(), s.real, stack);
     }
 
     static int refill(ServerPlayer player, Slot slot, ItemStack like, boolean allowShulkers) {

@@ -4,6 +4,7 @@ import dev.lumenmc.backpacks.BackpackData;
 import dev.lumenmc.backpacks.BackpackLayout;
 import dev.lumenmc.backpacks.BackpackMenu;
 import dev.lumenmc.backpacks.BackpackRef;
+import dev.lumenmc.backpacks.BackpackSize;
 import dev.lumenmc.backpacks.BackpackView;
 import dev.lumenmc.backpacks.LumenBackpacks;
 import dev.lumenmc.backpacks.ModItems;
@@ -19,11 +20,21 @@ import dev.lumenmc.tidyup.net.OpRequest;
 import dev.lumenmc.tidyup.server.AutoRefill;
 import dev.lumenmc.tidyup.server.LockMasks;
 import dev.lumenmc.tidyup.server.ServerConfig;
+import dev.lumenmc.tidyup.server.SortService;
 import java.util.List;
 import java.util.Map;
 import java.util.TreeMap;
 import java.util.function.BiConsumer;
+import net.minecraft.core.component.DataComponents;
 import net.minecraft.core.registries.BuiltInRegistries;
+import net.minecraft.nbt.CompoundTag;
+import net.minecraft.world.SimpleContainer;
+import net.minecraft.world.inventory.ChestMenu;
+import net.minecraft.world.inventory.ShulkerBoxMenu;
+import net.minecraft.world.item.ItemStackTemplate;
+import net.minecraft.world.item.component.BundleContents;
+import net.minecraft.world.item.component.CustomData;
+import net.minecraft.world.item.component.ItemContainerContents;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.entity.player.Inventory;
 import net.minecraft.world.item.Item;
@@ -106,6 +117,8 @@ final class LumenBackpacksTest {
 
         refill(player, ck);
         scrolled(player, ck);
+        sizeCap(player, ck);
+        nesting(player, ck);
         player.containerMenu = player.inventoryMenu;
         WornBackpack.set(player, ItemStack.EMPTY);
         inv.clearContent();
@@ -234,6 +247,153 @@ final class LumenBackpacksTest {
         ck.accept(inv.getItem(4).isEmpty(), "locked hotbar slot was refilled");
         ck.accept(inv.getItem(5).isEmpty(), "a stack that vanished at once (not used up one by one) was refilled");
         LockMasks.remove(player.getUUID());
+    }
+
+    /** LumenBackpacks 0.4.2 caps a backpack's contents at 1,000,000 bytes: nothing LumenTidyUp does may grow it past that. */
+    private static void sizeCap(ServerPlayer player, BiConsumer<Boolean, String> ck) {
+        Inventory inv = player.getInventory();
+
+        // transfer into the window: only what fits under the cap goes in, the rest stays in the inventory
+        inv.clearContent();
+        BackpackMenu menu = open(player, 902);
+        StackContainer c = menu.serverContainer();
+        for (int i = 0; i < 3; i++) c.setItem(i, heavy(300, i));
+        for (int i = 0; i < 3; i++) inv.setItem(9 + i, heavy(300, 10 + i));
+        inv.setItem(12, new ItemStack(Items.COBBLESTONE, 64));
+        Map<String, Long> before = deep(inv, c);
+        op(player, menu, Op.TRANSFER, 1, 0L);
+        ck.accept(bytes(c) <= BackpackSize.MAX_BYTES, "cap: transfer grew the backpack to " + bytes(c));
+        ck.accept(deep(inv, c).equals(before), "cap: transfer not conserved");
+        ck.accept(count(inv, Items.PAPER) == 3 && count(inv, Items.COBBLESTONE) == 0, "cap: heavy items stay, light ones go in: paper=" + count(inv, Items.PAPER) + " cobble=" + count(inv, Items.COBBLESTONE));
+
+        // shulkers inside the backpack count against the same cap (to-shulkers, empty box)
+        inv.clearContent();
+        menu = open(player, 903);
+        c = menu.serverContainer();
+        for (int i = 0; i < 3; i++) c.setItem(i, heavy(300, i));
+        c.setItem(3, new ItemStack(Items.SHULKER_BOX));
+        for (int i = 0; i < 3; i++) inv.setItem(9 + i, heavy(300, 20 + i));
+        inv.setItem(12, new ItemStack(Items.COBBLESTONE, 64));
+        before = deep(inv, c);
+        shulkerOp(player, menu, Op.TO_SHULKERS, 1);
+        ck.accept(bytes(c) <= BackpackSize.MAX_BYTES, "cap: to-shulkers grew the backpack to " + bytes(c));
+        ck.accept(deep(inv, c).equals(before), "cap: to-shulkers not conserved");
+        ck.accept(count(inv, Items.PAPER) == 3 && count(inv, Items.COBBLESTONE) == 0, "cap: to-shulkers keeps heavy items out only: paper=" + count(inv, Items.PAPER) + " cobble=" + count(inv, Items.COBBLESTONE));
+
+        // a backpack already over the cap can still be sorted, and merged stacks / moves inside it still happen
+        inv.clearContent();
+        menu = open(player, 904);
+        c = menu.serverContainer();
+        for (int i = 0; i < 5; i++) c.setItem(26 - i, heavy(300, 30 + i));
+        c.setItem(1, new ItemStack(Items.STONE, 10));
+        c.setItem(3, new ItemStack(Items.STONE, 10));
+        ItemStack box = new ItemStack(Items.SHULKER_BOX);
+        ItemContainers.viewOf(box).orElseThrow().insert(new ItemStack(Items.DIRT, 5));
+        c.setItem(5, box);
+        c.setItem(7, new ItemStack(Items.DIRT, 30));
+        before = deep(inv, c);
+        var res = shulkerOp(player, menu, Op.SORT, 0);
+        ck.accept(res.status() == 0, "cap: sorting an over-cap backpack, status " + res.status());
+        ck.accept(deep(inv, c).equals(before), "cap: over-cap sort not conserved");
+        ck.accept(c.getItem(0).getCount() > 0 && count(c, Items.STONE) == 1 && count(c, Items.DIRT) == 0, "cap: over-cap sort compacts, merges and fills the shulker inside");
+
+        // over the cap: merging into existing stacks still works, new heavy data does not go in
+        inv.setItem(9, new ItemStack(Items.STONE, 7));
+        inv.setItem(10, heavy(300, 40));
+        before = deep(inv, c);
+        long size = bytes(c);
+        op(player, menu, Op.TRANSFER, 1, 0L);
+        ck.accept(deep(inv, c).equals(before), "cap: over-cap transfer not conserved");
+        ck.accept(inv.getItem(9).isEmpty() && inv.getItem(10).is(Items.PAPER) && bytes(c) <= size + 8, "cap: over-cap transfer merges only: " + inv.getItem(10) + " " + (bytes(c) - size));
+    }
+
+    /** A backpack (or something carrying one) never goes into a shulker or a backpack. */
+    private static void nesting(ServerPlayer player, BiConsumer<Boolean, String> ck) {
+        Inventory inv = player.getInventory();
+        ItemStack bundle = new ItemStack(Items.BUNDLE);
+        bundle.set(DataComponents.BUNDLE_CONTENTS, new BundleContents(List.of(ItemStackTemplate.fromNonEmptyStack(ModItems.backpack()))));
+        for (ItemStack carrier : new ItemStack[] {ModItems.backpack(), bundle}) {
+            String what = "nesting " + carrier.getItem() + ": ";
+            // sort / to-shulkers in a chest, with an empty shulker in it
+            inv.clearContent();
+            SimpleContainer chest = new SimpleContainer(27);
+            ChestMenu cm = ChestMenu.threeRows(905, inv, chest);
+            player.containerMenu = cm;
+            chest.setItem(0, new ItemStack(Items.SHULKER_BOX));
+            inv.setItem(9, carrier.copy());
+            LumenTidyUp.handle(player, shulkerReq(cm.containerId, Op.TO_SHULKERS, 1));
+            ck.accept(inner(chest.getItem(0)) == 0 && inv.getItem(9).is(carrier.getItem()), what + "to-shulkers put it into a shulker");
+            // same through the backpack window
+            inv.clearContent();
+            BackpackMenu menu = open(player, 906);
+            StackContainer c = menu.serverContainer();
+            c.setItem(0, new ItemStack(Items.SHULKER_BOX));
+            inv.setItem(9, carrier.copy());
+            for (Op o : new Op[] {Op.TO_SHULKERS, Op.TRANSFER, Op.STACK_FILL, Op.RESTOCK}) shulkerOp(player, menu, o, 1);
+            ck.accept(inner(c.getItem(0)) == 0 && count(c, carrier.getItem()) == 0 && inv.getItem(9).is(carrier.getItem()), what + "went into the backpack");
+            // an open shulker box
+            inv.clearContent();
+            SimpleContainer boxInv = new SimpleContainer(27);
+            ShulkerBoxMenu sm = new ShulkerBoxMenu(907, inv, boxInv);
+            player.containerMenu = sm;
+            inv.setItem(9, carrier.copy());
+            LumenTidyUp.handle(player, shulkerReq(sm.containerId, Op.TRANSFER, 1));
+            ck.accept(boxInv.isEmpty() && inv.getItem(9).is(carrier.getItem()), what + "transfer into an open shulker");
+        }
+    }
+
+    private static BackpackMenu open(ServerPlayer player, int id) {
+        ItemStack bag = ModItems.backpack();
+        WornBackpack.set(player, bag);
+        StackContainer c = new StackContainer(bag, BackpackLayout.TOTAL, BackpackData::read, BackpackData::write, () -> {});
+        OpenData data = new OpenData(27, true, true, -1, true, LumenBackpacks.id("forest"), "");
+        BackpackMenu menu = new BackpackMenu(id, player.getInventory(), data, c, new BackpackRef.Worn());
+        player.containerMenu = menu;
+        return menu;
+    }
+
+    private static OpRequest shulkerReq(int id, Op op, int scope) {
+        return new OpRequest(id, op.id, scope, SortOrder.RAW_ID.id, 0L, List.of(), List.of(), List.of(), List.of(), true, false, false, false);
+    }
+
+    private static SortService.Result shulkerOp(ServerPlayer player, BackpackMenu menu, Op op, int scope) {
+        return LumenTidyUp.handle(player, shulkerReq(menu.containerId, op, scope));
+    }
+
+    private static ItemStack heavy(int kb, int seed) {
+        byte[] noise = new byte[kb * 1000];
+        new java.util.Random(seed).nextBytes(noise);
+        CompoundTag t = new CompoundTag();
+        t.putByteArray("noise", noise);
+        ItemStack s = new ItemStack(Items.PAPER);
+        s.set(DataComponents.CUSTOM_DATA, CustomData.of(t));
+        return s;
+    }
+
+    private static long bytes(StackContainer c) {
+        return BackpackSize.total(c.getItems());
+    }
+
+    private static long inner(ItemStack box) {
+        return box.getOrDefault(DataComponents.CONTAINER, ItemContainerContents.EMPTY).nonEmptyItemCopyStream().count();
+    }
+
+    /** Per-item totals, shulker contents included. */
+    private static Map<String, Long> deep(Inventory inv, StackContainer c) {
+        Map<String, Long> m = total(inv, c);
+        for (net.minecraft.world.Container side : new net.minecraft.world.Container[] {inv, c}) {
+            for (int i = 0; i < side.getContainerSize(); i++) {
+                side.getItem(i).getOrDefault(DataComponents.CONTAINER, ItemContainerContents.EMPTY).nonEmptyItemCopyStream().forEach(x -> add(m, x));
+            }
+        }
+        return m;
+    }
+
+    /** Stacks of an item loose in a container (not inside shulkers). */
+    private static int count(net.minecraft.world.Container c, Item item) {
+        int n = 0;
+        for (int i = 0; i < c.getContainerSize(); i++) if (c.getItem(i).is(item)) n++;
+        return n;
     }
 
     private static boolean controlRowIntact(BackpackMenu menu, ItemStack[] before) {

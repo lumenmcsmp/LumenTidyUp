@@ -1,5 +1,6 @@
 package dev.lumenmc.tidyup.server;
 
+import dev.lumenmc.tidyup.compat.LumenBackpacksCompat;
 import dev.lumenmc.tidyup.logic.ShulkerContents;
 import dev.lumenmc.tidyup.logic.StackOrder;
 import dev.lumenmc.tidyup.logic.SortOrder;
@@ -30,14 +31,15 @@ final class ShulkerPass {
         int moved = 0;
         for (Slot src : from) {
             ItemStack st = src.getItem();
-            if (st.isEmpty() || ShulkerContents.isShulker(st) || !src.mayPickup(player) || !st.getItem().canFitInsideContainerItems()) continue;
+            if (st.isEmpty() || ShulkerContents.isShulker(st) || !src.mayPickup(player) || !st.getItem().canFitInsideContainerItems()
+                    || ShulkerContents.holdsBackpack(st)) continue;
             ItemStack rest = st.copy();
             // 1) shulkers that already hold this item
             for (Slot sh : boxes) {
                 if (rest.isEmpty()) break;
                 NonNullList<ItemStack> inner = ShulkerContents.read(sh.getItem());
                 if (inner.stream().noneMatch(s -> ItemStack.isSameItemSameComponents(s, rest))) continue;
-                moved += put(sh, inner, rest, fillOnly);
+                moved += put(src, sh, inner, rest, fillOnly);
             }
             // 2) an empty shulker
             if (allowEmpty && !fillOnly) {
@@ -45,7 +47,7 @@ final class ShulkerPass {
                     if (rest.isEmpty()) break;
                     NonNullList<ItemStack> inner = ShulkerContents.read(sh.getItem());
                     if (inner.stream().anyMatch(s -> !s.isEmpty())) continue;
-                    moved += put(sh, inner, rest, false);
+                    moved += put(src, sh, inner, rest, false);
                 }
             }
             if (rest.getCount() != st.getCount()) src.set(rest.isEmpty() ? ItemStack.EMPTY : rest);
@@ -82,14 +84,24 @@ final class ShulkerPass {
         return moved;
     }
 
-    private static int put(Slot sh, NonNullList<ItemStack> inner, ItemStack rest, boolean fillOnly) {
-        int before = rest.getCount();
-        insert(inner, rest, fillOnly);
-        int n = before - rest.getCount();
-        if (n > 0) {
-            ShulkerContents.write(sh.getItem(), inner);
-            sh.setChanged();
+    /**
+     * Inserts into the box in {@code sh}. A box inside a backpack that receives items from outside it is held to the backpack's size
+     * cap: if the whole insert does not fit, only topping up the stacks already there is tried. Moves within one backpack add nothing.
+     */
+    private static int put(Slot src, Slot sh, NonNullList<ItemStack> inner, ItemStack rest, boolean fillOnly) {
+        ItemStack left = rest.copy();
+        insert(inner, left, fillOnly);
+        int n = rest.getCount() - left.getCount();
+        if (n <= 0) return 0;
+        if (!LumenBackpacksCompat.isStorage(src)) {
+            ItemStack after = sh.getItem().copy();
+            ShulkerContents.write(after, inner);
+            if (!LumenBackpacksCompat.fitsSize(sh, after))
+                return fillOnly ? 0 : put(src, sh, ShulkerContents.read(sh.getItem()), rest, true);
         }
+        rest.setCount(left.getCount());
+        ShulkerContents.write(sh.getItem(), inner);
+        sh.setChanged();
         return n;
     }
 

@@ -47,6 +47,26 @@ public final class LumenBackpacksCompat {
         return LOADED ? guard(() -> LumenBackpacksImpl.filter(menu, other), List.<Slot>of()) : other;
     }
 
+    /** False the first time the installed LumenBackpacks turns out to have no size cap (older than 0.4.2): then there is none to respect. */
+    private static volatile boolean CAP = PRESENT;
+
+    /** Whether {@code slot} is one of the storage slots {@link #filter} builds over an open backpack. */
+    public static boolean isStorage(Slot slot) {
+        return LOADED && guard(() -> LumenBackpacksImpl.isStorage(slot), false);
+    }
+
+    /**
+     * Whether {@code slot} may come to hold {@code stack} without taking the backpack over LumenBackpacks' size cap. Always true for
+     * slots that are not backpack storage. Only for items that ADD to the backpack: rearranging what is already inside never asks.
+     */
+    public static boolean fitsSize(Slot slot, ItemStack stack) {
+        if (!LOADED || !CAP) return true;
+        return LinkageGuard.call(() -> LumenBackpacksImpl.fitsSize(slot, stack), true, e -> {
+            CAP = false;
+            dev.lumenmc.tidyup.LumenTidyUp.LOGGER.warn("The installed LumenBackpacks has no backpack size limit (0.4.2 added it); not checking it", e);
+        });
+    }
+
     /** After an operation in a backpack window: resends the full window state. No-op elsewhere. */
     public static void resync(AbstractContainerMenu menu) {
         if (LOADED) guard(() -> { LumenBackpacksImpl.resync(menu); return null; }, null);
