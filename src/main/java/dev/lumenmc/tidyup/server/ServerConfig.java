@@ -15,6 +15,12 @@ public final class ServerConfig {
 
     public boolean enabled = true;
     public int cooldownTicks = 2;
+    /** LumenBackpacks installed: refill a hotbar slot whose last item was used up from the player's backpacks. */
+    public boolean backpackRefill = true;
+    /** ...also from the shulker boxes inside those backpacks. */
+    public boolean backpackRefillShulkers = true;
+    /** ...and let Fill stacks / Restock in the plain inventory pull from the backpacks (and their shulkers if allowed above). */
+    public boolean backpackRefillOnAction = true;
     /** Menu class names (fully qualified) where LumenTidyUp never acts. */
     public List<String> blockedMenus = new ArrayList<>(List.of(
             "com.simibubi.create.content.equipment.toolbox.ToolboxMenu",

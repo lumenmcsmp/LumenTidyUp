@@ -42,6 +42,12 @@ public final class SortService {
         List<Slot> src = split.source(req.scope());
         List<Slot> dst = split.target(req.scope());
 
+        // plain inventory + LumenBackpacks: Fill stacks / Restock pull from the player's backpacks instead
+        if ((op == Op.STACK_FILL || op == Op.RESTOCK) && !SlotScope.containerSide(req.scope()) && split.other().isEmpty()
+                && dev.lumenmc.tidyup.compat.LumenBackpacksCompat.loaded() && ServerConfig.get().backpackRefill && ServerConfig.get().backpackRefillOnAction) {
+            return fromBackpacks(player, menu, src, op == Op.RESTOCK);
+        }
+
         List<Slot> touched = new ArrayList<>(op == Op.SORT ? src : concat(src, dst));
         List<ItemStack> snapshot = new ArrayList<>();
         for (Slot s : touched) snapshot.add(s.getItem().copy());
@@ -75,6 +81,40 @@ public final class SortService {
             return new Result(FAILED, 0);
         }
         for (Slot s : touched) s.setChanged();
+        menu.broadcastChanges();
+        return new Result(moved == 0 ? NOTHING : OK, moved);
+    }
+
+    /**
+     * Tops up the player's partial stacks (and, for Restock, also adds new stacks of types already carried) from the
+     * equipped backpacks and, if allowed, the shulkers in them. Locked slots are not in {@code dst}. Totals cannot be
+     * compared with the slots alone here, but the source API never creates or destroys items (it returns what it removed).
+     */
+    private static Result fromBackpacks(ServerPlayer player, AbstractContainerMenu menu, List<Slot> dst, boolean restock) {
+        boolean shulkers = ServerConfig.get().backpackRefillShulkers;
+        int moved = 0;
+        try {
+            // snapshot of the types to restock, taken before anything moves
+            List<ItemStack> types = new ArrayList<>();
+            for (Slot s : dst) if (!s.getItem().isEmpty()) types.add(s.getItem().copy());
+            for (Slot s : dst) {
+                if (!s.getItem().isEmpty()) moved += dev.lumenmc.tidyup.compat.LumenBackpacksCompat.refill(player, s, ItemStack.EMPTY, shulkers);
+            }
+            if (restock) {
+                for (Slot s : dst) {
+                    if (!s.getItem().isEmpty()) continue;
+                    for (ItemStack t : types) {
+                        if (t.getMaxStackSize() <= 1) continue; // restock never conjures tools into empty slots
+                        int n = dev.lumenmc.tidyup.compat.LumenBackpacksCompat.refill(player, s, t, shulkers);
+                        if (n > 0) { moved += n; break; }
+                    }
+                }
+            }
+        } catch (RuntimeException e) {
+            dev.lumenmc.tidyup.LumenTidyUp.LOGGER.error("Backpack refill failed", e);
+            menu.broadcastChanges();
+            return new Result(FAILED, 0);
+        }
         menu.broadcastChanges();
         return new Result(moved == 0 ? NOTHING : OK, moved);
     }

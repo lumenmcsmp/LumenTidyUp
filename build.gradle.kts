@@ -22,6 +22,9 @@ dependencies {
     // LumenUI: shared GUI library (client only). Release jar in libs/, not committed; see README.
     compileOnly(files("libs/lumenui-${property("deps.lumenui")}+${property("deps.minecraft")}.jar"))
     localRuntime(files("libs/lumenui-${property("deps.lumenui")}+${property("deps.minecraft")}.jar"))
+    // LumenBackpacks: optional (server API + menu). Release jar in libs/, not committed; every reference is behind isModLoaded.
+    compileOnly(files("libs/lumenbackpacks-${property("deps.lumenbackpacks")}+${property("deps.minecraft")}.jar"))
+    localRuntime(files("libs/lumenbackpacks-${property("deps.lumenbackpacks")}+${property("deps.minecraft")}.jar"))
     testImplementation(platform("org.junit:junit-bom:5.11.4"))
     testImplementation("org.junit.jupiter:junit-jupiter")
     testRuntimeOnly("org.junit.platform:junit-platform-launcher")

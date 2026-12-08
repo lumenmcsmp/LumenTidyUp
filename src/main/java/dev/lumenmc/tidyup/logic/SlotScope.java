@@ -42,7 +42,7 @@ public final class SlotScope {
                 other.add(s);
             }
         }
-        return new Split(player, dev.lumenmc.tidyup.compat.BackpackCompat.filter(menu, other));
+        return new Split(player, dev.lumenmc.tidyup.compat.LumenBackpacksCompat.filter(menu, dev.lumenmc.tidyup.compat.BackpackCompat.filter(menu, other)));
     }
 
     public static boolean isLocked(long mask, int containerSlot) {

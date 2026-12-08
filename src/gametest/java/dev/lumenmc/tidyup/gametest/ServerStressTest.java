@@ -59,6 +59,7 @@ public class ServerStressTest implements ModInitializer {
             shulkerChestTransfer();
             unloadFuzz();
             backpack();
+            if (net.fabricmc.loader.api.FabricLoader.getInstance().isModLoaded("lumenbackpacks")) LumenBackpacksTest.run(player, this::check);
             hotbarSkipped();
             sortPlayerWithLocks();
             transferOps();
@@ -524,7 +525,7 @@ public class ServerStressTest implements ModInitializer {
     private void unloadFuzz() {
         Random rnd = new Random(77);
         Op[] ops = Op.values();
-        int runs = 400, shrunk = 0;
+        int runs = 400, shrunk = 0, refused = 0;
         for (int n = 0; n < runs && !failed; n++) {
             chest = new SimpleContainer(54);
             player.getInventory().clearContent();
@@ -547,6 +548,7 @@ public class ServerStressTest implements ModInitializer {
             boolean excl = rnd.nextBoolean();
             var res = LumenTidyUp.handle(player, new OpRequest(menu.containerId, op.id, scope, SortOrder.values()[rnd.nextInt(SortOrder.values().length)].id,
                     rnd.nextLong() & 0xFFFFL, List.of(), List.of(), List.of(), List.of(), rnd.nextBoolean(), excl, rnd.nextBoolean(), true));
+            if (res.status() == dev.lumenmc.tidyup.server.SortService.REFUSED) refused++;
             check(res.status() != dev.lumenmc.tidyup.server.SortService.FAILED, "op rolled back (FAILED): run " + n + " op=" + op + " scope=" + scope);
             String tag = "run " + n + " op=" + op + " scope=" + scope + " excl=" + excl;
             check(deepCount().equals(before), "unload fuzz not conserved: " + tag);
@@ -561,7 +563,7 @@ public class ServerStressTest implements ModInitializer {
             }
         }
         log("unload fuzz ok (" + runs + " runs, shulker contents shrank in " + shrunk + ")");
-        check(shrunk > 15, "unload fuzz barely exercised unloading: " + shrunk);
+        check(shrunk > 15, "unload fuzz barely exercised unloading: " + shrunk + " (refused runs: " + refused + ")");
     }
 
     private long innerItems() {

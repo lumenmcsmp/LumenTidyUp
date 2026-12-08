@@ -1,5 +1,13 @@
 # Changelog
 
+## 0.5.0
+- LumenBackpacks support (optional; every reference sits behind `isModLoaded("lumenbackpacks")`, without the mod nothing changes). In the backpack window Sort / Fill / Restock / Transfer, buttons and keys act on the storage slots only: the power and tool slots are excluded by slot type. Item locks and ignored slots still apply. The backpack window gets the same top sort button and button offsets as Traveler's Backpack windows.
+- Hotbar refill (server): when the last item of a hotbar slot is used up it is refilled from the player's backpacks (loose items first, then the shulkers inside them) through the LumenBackpacks container API. Not triggered by dropping, swapping to the off hand, stacks that vanish at once, or while a menu is open; locked slots are skipped (new packet `locks_v2`, the client reports its locks on join and on every change).
+- Fill stacks / Restock from the plain inventory (also `/tidyup fill|restock`) pull from the backpacks the same way.
+- New server options `backpackRefill`, `backpackRefillShulkers`, `backpackRefillOnAction` (all default on) and `/tidyup admin backpackrefill`. The existing `request_v2` packet is unchanged, so 0.4.0 clients still work with this server.
+- Tests: unit tests for the slot exclusion and the refill logic; `runServerTest` now loads the real LumenBackpacks (sort/transfer/locks in its window, refill actions, hotbar auto refill). The unload fuzz now reports how many runs were refused.
+- Traveler's Backpack compat unchanged.
+
 ## 0.4.0
 - Renamed from TidyUp to LumenTidyUp. Mod id `tidyup` -> `lumentidyup`, jar `lumentidyup-<ver>+26.3.jar`, Java package `dev.leivur.tidyup` -> `dev.lumenmc.tidyup`, lang keys, assets and mixin config renamed. Remove the old `tidyup` jar when installing.
 - Network channel ids moved to the `lumentidyup` namespace: 0.3.x clients/servers are inert against 0.4.0, so update both sides together.

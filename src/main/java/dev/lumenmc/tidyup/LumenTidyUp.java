@@ -27,6 +27,12 @@ public class LumenTidyUp implements ModInitializer {
         PayloadTypeRegistry.clientboundPlay().register(OpResult.TYPE, OpResult.CODEC);
         PayloadTypeRegistry.clientboundPlay().register(ServerInfo.TYPE, ServerInfo.CODEC);
 
+        PayloadTypeRegistry.serverboundPlay().register(dev.lumenmc.tidyup.net.LocksSync.TYPE, dev.lumenmc.tidyup.net.LocksSync.CODEC);
+        ServerPlayNetworking.registerGlobalReceiver(dev.lumenmc.tidyup.net.LocksSync.TYPE, (payload, ctx) ->
+                ctx.server().execute(() -> dev.lumenmc.tidyup.server.LockMasks.set(ctx.player().getUUID(), payload.mask())));
+        if (dev.lumenmc.tidyup.compat.LumenBackpacksCompat.loaded()) {
+            net.fabricmc.fabric.api.event.lifecycle.v1.ServerTickEvents.END_SERVER_TICK.register(dev.lumenmc.tidyup.server.AutoRefill::tick);
+        }
         ServerPlayNetworking.registerGlobalReceiver(OpRequest.TYPE, (payload, ctx) ->
                 ctx.server().execute(() -> handle(ctx.player(), payload)));
         ServerPlayConnectionEvents.JOIN.register((handler, sender, server) -> {
@@ -38,7 +44,11 @@ public class LumenTidyUp implements ModInitializer {
         });
         net.fabricmc.fabric.api.command.v2.CommandRegistrationCallback.EVENT.register((dispatcher, buildContext, environment) ->
                 dispatcher.register(dev.lumenmc.tidyup.command.TidyCommands.build()));
-        ServerPlayConnectionEvents.DISCONNECT.register((handler, server) -> COOLDOWN.remove(handler.getPlayer().getUUID()));
+        ServerPlayConnectionEvents.DISCONNECT.register((handler, server) -> {
+            COOLDOWN.remove(handler.getPlayer().getUUID());
+            dev.lumenmc.tidyup.server.LockMasks.remove(handler.getPlayer().getUUID());
+            dev.lumenmc.tidyup.server.AutoRefill.forget(handler.getPlayer().getUUID());
+        });
     }
 
     /** Validates and runs a request; always answers a client that has the mod. */

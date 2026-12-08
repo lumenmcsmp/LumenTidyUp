@@ -136,5 +136,6 @@
   "lumentidyup.screen_button.sort_top": "LumenTidyUp: ordenar mochila (arriba)",
   "lumentidyup.ui.backpack_offset_x": "Mochila: desplazamiento extra X",
   "lumentidyup.ui.backpack_offset_y": "Mochila: desplazamiento extra Y",
-  "lumentidyup.ui.backpack_offset_tip": "Se suma al desplazamiento de los botones solo con una mochila abierta. X positivo los mueve a la derecha, por ejemplo para pasar los toggles de los addons de la mochila."
+  "lumentidyup.ui.backpack_offset_tip": "Se suma al desplazamiento de los botones solo con una mochila abierta. X positivo los mueve a la derecha, por ejemplo para pasar los toggles de los addons de la mochila.",
+  "lumentidyup.admin.backpack_refill": "Reposición desde la mochila (LumenBackpacks): %s"
 }

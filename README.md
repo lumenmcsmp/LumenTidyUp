@@ -2,7 +2,7 @@
 
 ![LumenTidyUp in game](docs/thumbnail.png)
 
-Sort, fill stacks, restock and transfer for inventories and containers, with a **server-side fast path**, **item locks** and **Traveler's Backpack** support. Fabric, Minecraft 26.3. Install it on the client and, for the fast path, on the server.
+Sort, fill stacks, restock and transfer for inventories and containers, with a **server-side fast path**, **item locks** and **Traveler's Backpack** and **LumenBackpacks** support. Fabric, Minecraft 26.3. Install it on the client and, for the fast path, on the server.
 
 **Renamed from TidyUp** (0.4.0). The mod id is now `lumentidyup`; this jar replaces the old `tidyup` jar on client and server. Configs `tidyup-*.json` are copied once to `lumentidyup-*.json` on first start (the old files stay). The network channels changed, so old 0.3.x clients/servers do not talk to 0.4.0 (they stay inert). Saved screen-button positions are reset. The `/tidyup` command is unchanged.
 
@@ -10,7 +10,7 @@ Sort, fill stacks, restock and transfer for inventories and containers, with a *
 
 An independent, from-scratch alternative inspired by the feature set of ClientSort and ItemLocks. It shares no code with either.
 
-**Recommends [LumenUI](https://github.com/lumenmcsmp/LumenUI)** (repo name still LeivurUI) (shared GUI library) on the client for the options and policy screens, tooltips and toasts. Without it LumenTidyUp still works with plain vanilla buttons and messages. The server does not need it. To build from source, put `lumenui-<version>+26.3.jar` in `libs/`.
+**Recommends [LumenUI](https://github.com/lumenmcsmp/LumenUI)** (repo name still LeivurUI) (shared GUI library) on the client for the options and policy screens, tooltips and toasts. Without it LumenTidyUp still works with plain vanilla buttons and messages. The server does not need it. To build from source, put `lumenui-<version>+26.3.jar` and `lumenbackpacks-<version>+26.3.jar` in `libs/`.
 
 ## How it works
 - **Server has LumenTidyUp:** one packet per operation. The server moves everything in one go, all-or-nothing: if item totals do not add up afterwards, the whole operation is rolled back.
@@ -32,6 +32,10 @@ An independent, from-scratch alternative inspired by the feature set of ClientSo
 - **Item locks**: hold `C` and left-click one of your slots to lock it. Locked slots cannot be clicked, shift-clicked, swapped, dropped or gathered by a double-click, even by other mods, unless you hold `B`. An empty locked slot is reserved: sorting never fills it. Locks are saved per world or server and sent with every operation, so the server respects them too
 - Hold the lock key and click a container slot to make LumenTidyUp ignore it in that menu
 - **Traveler's Backpack**: only storage slots are sorted; slots marked unsortable or reserved (memory) in the backpack settings are left alone; the backpack's own sort buttons are hidden while LumenTidyUp replaces them (option)
+- **LumenBackpacks** (optional, 0.5.0): inside the backpack window Sort / Fill / Restock / Transfer and their buttons and keys work on the storage slots only; the power and tool slots are never touched. Item locks still apply. With the mod on the server (needs LumenTidyUp there too):
+  - **Hotbar refill**: when the last item of a hotbar slot is used up (block placed, food eaten, tool broken) the slot is refilled from your backpacks (worn first), loose items before shulkers, then from the shulkers inside them. Dropping the item, swapping it to the off hand, or moving it with the inventory open does not count. Locked hotbar slots are skipped.
+  - **Fill stacks / Restock in the plain inventory** (key or `/tidyup fill|restock`) pull from the backpacks the same way instead of doing nothing.
+  - Server config `lumentidyup-server.json`: `backpackRefill` (automatic hotbar refill and the actions, default on), `backpackRefillShulkers` (also from shulkers inside backpacks, default on), `backpackRefillOnAction` (default on). `/tidyup admin backpackrefill <true|false>`. Without LumenBackpacks nothing changes.
 - Server master list of menus where LumenTidyUp never acts (Create toolbox, Tom's terminals, backpack settings by default)
 
 ## Controls
@@ -50,7 +54,7 @@ An independent, from-scratch alternative inspired by the feature set of ClientSo
 - Locks: `config/lumentidyup-locks.json`
 
 ## Building
-`./gradlew build`; headless server test: `./gradlew runServerTest` (item conservation, locks, ordering, and a 400-run fuzz with shulkers that checks every total including shulker contents).
+`./gradlew build`; headless server test: `./gradlew runServerTest` (item conservation, locks, ordering, a 400-run fuzz with shulkers that checks every total including shulker contents, and the LumenBackpacks integration with the real mod loaded).
 
 Not combined with ItemLocks: both use `C` and `B` by default, so remove ItemLocks.
 

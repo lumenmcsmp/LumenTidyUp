@@ -32,7 +32,7 @@ public final class BackpackCompat {
     }
 
     public static boolean isBackpackMenu(AbstractContainerMenu menu) {
-        return findInChain(menu.getClass(), MENU) != null;
+        return findInChain(menu.getClass(), MENU) != null || LumenBackpacksCompat.isBackpackMenu(menu);
     }
 
     /** Keeps only sortable backpack storage slots when the menu is a backpack menu; other menus pass through. */

@@ -62,12 +62,22 @@ public final class LockStore {
         boolean now = set.add(containerSlot);
         if (!now) set.remove(containerSlot);
         save();
+        sync();
         return now;
     }
 
     public static void clear() {
         current().clear();
         save();
+        sync();
+    }
+
+    /** Tells a server with LumenTidyUp which slots are locked (its automatic refill respects them). */
+    public static void sync() {
+        if (Minecraft.getInstance().getConnection() != null
+                && net.fabricmc.fabric.api.client.networking.v1.ClientPlayNetworking.canSend(dev.lumenmc.tidyup.net.LocksSync.TYPE)) {
+            net.fabricmc.fabric.api.client.networking.v1.ClientPlayNetworking.send(new dev.lumenmc.tidyup.net.LocksSync(mask()));
+        }
     }
 
     /** Bit i = container slot i locked; offhand (40) is bit 36. Sent with every request. */

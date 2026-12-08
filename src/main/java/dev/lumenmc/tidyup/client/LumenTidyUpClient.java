@@ -58,6 +58,7 @@ public class LumenTidyUpClient implements ClientModInitializer {
 
         ClientPlayNetworking.registerGlobalReceiver(ServerInfo.TYPE, (p, ctx) -> ctx.client().execute(() -> ClientState.setInfo(p)));
         ClientPlayNetworking.registerGlobalReceiver(OpResult.TYPE, (p, ctx) -> ctx.client().execute(() -> onResult(ctx.client(), p)));
+        ClientPlayConnectionEvents.JOIN.register((h, sender, c) -> LockStore.sync());
         ClientPlayConnectionEvents.DISCONNECT.register((h, c) -> { ClientState.reset(); ClientRanks.reset(); running = null; });
 
         ClientTickEvents.END_CLIENT_TICK.register(mc -> {

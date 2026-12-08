@@ -34,7 +34,8 @@ public final class TidyCommands {
         admin.then(Commands.literal("show").executes(ctx -> {
             ServerConfig c = ServerConfig.get();
             ctx.getSource().sendSuccess(() -> Component.literal("enabled = " + c.enabled + ", cooldownTicks = " + c.cooldownTicks
-                    + ", blockedMenus = " + c.blockedMenus.size()), false);
+                    + ", blockedMenus = " + c.blockedMenus.size() + ", backpackRefill = " + c.backpackRefill
+                    + ", backpackRefillShulkers = " + c.backpackRefillShulkers + ", backpackRefillOnAction = " + c.backpackRefillOnAction), false);
             return 1;
         }));
         admin.then(Commands.literal("enabled").then(Commands.argument("value", BoolArgumentType.bool()).executes(ctx -> {
@@ -49,6 +50,12 @@ public final class TidyCommands {
             ctx.getSource().sendSuccess(() -> Component.literal("cooldownTicks = " + ServerConfig.get().cooldownTicks), true);
             return 1;
         })));
+        admin.then(Commands.literal("backpackrefill").then(Commands.argument("value", BoolArgumentType.bool()).executes(ctx -> {
+            ServerConfig.get().backpackRefill = BoolArgumentType.getBool(ctx, "value");
+            ServerConfig.save();
+            ctx.getSource().sendSuccess(() -> Component.translatable("lumentidyup.admin.backpack_refill", ServerConfig.get().backpackRefill), true);
+            return 1;
+        })));
         return root.then(admin);
     }
 
@@ -57,7 +64,7 @@ public final class TidyCommands {
             ServerPlayer p = ctx.getSource().getPlayerOrException();
             // container side if a real container is open, otherwise the player's inventory
             int scope = p.containerMenu instanceof InventoryMenu ? 1 : 0;
-            if (op != Op.SORT && scope == 1) {
+            if (op != Op.SORT && scope == 1 && !(dev.lumenmc.tidyup.compat.LumenBackpacksCompat.loaded() && (op == Op.STACK_FILL || op == Op.RESTOCK))) {
                 ctx.getSource().sendFailure(Component.literal("Open a container first."));
                 return 0;
             }
