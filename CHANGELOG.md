@@ -1,5 +1,9 @@
 # Changelog
 
+## 0.5.1
+- Fix for LumenBackpacks 0.3.0 (its window is now a vanilla chest window with a control row): the slot filter used the old 54-slot layout and would have counted the control row (fillers, power and tool slots) as storage. It now uses the window's real storage size, so Sort / Fill / Restock / Transfer never touch the control row.
+- Built against LumenBackpacks 0.3.0; tests also check the control row stays unchanged.
+
 ## 0.5.0
 - LumenBackpacks support (optional; every reference sits behind `isModLoaded("lumenbackpacks")`, without the mod nothing changes). In the backpack window Sort / Fill / Restock / Transfer, buttons and keys act on the storage slots only: the power and tool slots are excluded by slot type. Item locks and ignored slots still apply. The backpack window gets the same top sort button and button offsets as Traveler's Backpack windows.
 - Hotbar refill (server): when the last item of a hotbar slot is used up it is refilled from the player's backpacks (loose items first, then the shulkers inside them) through the LumenBackpacks container API. Not triggered by dropping, swapping to the off hand, stacks that vanish at once, or while a menu is open; locked slots are skipped (new packet `locks_v2`, the client reports its locks on join and on every change).

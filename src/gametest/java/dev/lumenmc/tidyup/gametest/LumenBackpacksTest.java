@@ -4,6 +4,7 @@ import dev.lumenmc.backpacks.BackpackData;
 import dev.lumenmc.backpacks.BackpackLayout;
 import dev.lumenmc.backpacks.BackpackMenu;
 import dev.lumenmc.backpacks.BackpackRef;
+import dev.lumenmc.backpacks.BackpackView;
 import dev.lumenmc.backpacks.LumenBackpacks;
 import dev.lumenmc.backpacks.ModItems;
 import dev.lumenmc.backpacks.OpenData;
@@ -41,7 +42,7 @@ final class LumenBackpacksTest {
         ServerConfig.get().backpackRefillOnAction = true;
         LockMasks.remove(player.getUUID());
 
-        ItemStack bag = new ItemStack(ModItems.BACKPACK);
+        ItemStack bag = ModItems.backpack();
         WornBackpack.set(player, bag);
         StackContainer c = new StackContainer(bag, BackpackLayout.TOTAL, BackpackData::read, BackpackData::write, () -> {});
         OpenData data = new OpenData(3, true, true, -1, true, LumenBackpacks.id("forest"), "");
@@ -50,13 +51,17 @@ final class LumenBackpacksTest {
         Item[] types = {Items.STONE, Items.DIRT, Items.SAND, Items.COAL, Items.BREAD, Items.APPLE, Items.GRAVEL, Items.OAK_LOG};
         java.util.Random rnd = new java.util.Random(5);
         for (int i = 0; i < 27; i += 2) c.setItem(i, new ItemStack(types[rnd.nextInt(types.length)], 1 + rnd.nextInt(40)));
-        ItemStack core = new ItemStack(ModItems.POWER_CORE), pick = new ItemStack(Items.IRON_PICKAXE);
+        ItemStack core = ModItems.power(ModItems.CORE), pick = new ItemStack(Items.IRON_PICKAXE);
         c.setItem(BackpackLayout.POWER_SLOT, core);
         c.setItem(BackpackLayout.TOOL_SLOT, pick);
         for (int i = 9; i < 20; i++) inv.setItem(i, new ItemStack(types[rnd.nextInt(types.length)], 1 + rnd.nextInt(60)));
         inv.setItem(20, new ItemStack(Items.DIAMOND_PICKAXE));
-        inv.setItem(21, new ItemStack(ModItems.POWER_CORE));
+        inv.setItem(21, ModItems.power(ModItems.CORE));
         Map<String, Long> before = total(inv, c);
+        menu.refreshUi();
+        int ctl = menu.controlStart();
+        ItemStack[] ctlBefore = new ItemStack[BackpackLayout.COLUMNS];
+        for (int i = 0; i < ctlBefore.length; i++) ctlBefore[i] = menu.view().getItem(ctl + i).copy();
 
         // sort the backpack's storage: power and tool slots untouched, storage compacted and ordered
         op(player, menu, Op.SORT, 0, 0L);
@@ -75,6 +80,7 @@ final class LumenBackpacksTest {
             }
         }
         ck.accept(total(inv, c).equals(before), "backpack sort not conserved");
+        ck.accept(controlRowIntact(menu, ctlBefore), "backpack sort changed the control row");
 
         // inventory -> backpack: the tool and the power core in the inventory go to storage, never into the special slots
         op(player, menu, Op.TRANSFER, 1, 0L);
@@ -96,6 +102,7 @@ final class LumenBackpacksTest {
         ck.accept(c.getItem(BackpackLayout.POWER_SLOT) == core && c.getItem(BackpackLayout.TOOL_SLOT) == pick, "transfer out changed power/tool slots");
         ck.accept(total(inv, c).equals(b2), "transfer out not conserved");
         ck.accept(inv.getItem(12).getCount() == 3 && inv.getItem(12).is(Items.EMERALD), "locked slot changed by transfer out");
+        ck.accept(controlRowIntact(menu, ctlBefore), "transfers changed the control row");
 
         refill(player, ck);
         player.containerMenu = player.inventoryMenu;
@@ -108,7 +115,7 @@ final class LumenBackpacksTest {
         Inventory inv = player.getInventory();
         inv.clearContent();
         player.containerMenu = player.inventoryMenu;
-        ItemStack bag = new ItemStack(ModItems.BACKPACK);
+        ItemStack bag = ModItems.backpack();
         WornBackpack.set(player, bag);
         ItemContainerView view = ItemContainers.viewOf(bag).orElseThrow();
         view.set(0, new ItemStack(Items.STONE, 40));
@@ -153,6 +160,14 @@ final class LumenBackpacksTest {
         ck.accept(inv.getItem(4).isEmpty(), "locked hotbar slot was refilled");
         ck.accept(inv.getItem(5).isEmpty(), "a stack that vanished at once (not used up one by one) was refilled");
         LockMasks.remove(player.getUUID());
+    }
+
+    private static boolean controlRowIntact(BackpackMenu menu, ItemStack[] before) {
+        menu.refreshUi();
+        for (int i = 0; i < before.length; i++) {
+            if (!ItemStack.matches(menu.view().getItem(menu.controlStart() + i), before[i])) return false;
+        }
+        return true;
     }
 
     private static void op(ServerPlayer player, BackpackMenu menu, Op op, int scope, long locked) {

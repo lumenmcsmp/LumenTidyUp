@@ -26,8 +26,9 @@ final class LumenBackpacksImpl {
     }
 
     static List<Slot> filter(AbstractContainerMenu menu, List<Slot> other) {
-        if (!(menu instanceof BackpackMenu)) return other;
-        return BackpackSlots.storageOnly(other, Slot::getContainerSlot, BackpackLayout.STORAGE_MAX);
+        if (!(menu instanceof BackpackMenu bm)) return other;
+        // the window is a chest: view slots 0..storage-1 are storage, the control row (fillers, tool, power) follows
+        return BackpackSlots.storageOnly(other, Slot::getContainerSlot, Math.min(bm.storageSlots(), BackpackLayout.STORAGE_MAX));
     }
 
     static int refill(ServerPlayer player, Slot slot, ItemStack like, boolean allowShulkers) {
