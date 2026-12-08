@@ -7,6 +7,7 @@ import net.minecraft.world.entity.player.Inventory;
 import net.minecraft.world.inventory.AbstractContainerMenu;
 import net.minecraft.world.inventory.CraftingContainer;
 import net.minecraft.world.inventory.InventoryMenu;
+import net.minecraft.world.inventory.MerchantResultSlot;
 import net.minecraft.world.inventory.ResultContainer;
 import net.minecraft.world.inventory.Slot;
 
@@ -38,11 +39,21 @@ public final class SlotScope {
                 if (isLocked(lockedMask, c)) continue;
                 boolean row = c >= 9 && c < 36, hotbar = c >= 0 && c < 9;
                 if (row || (hotbar && (scope == 2 || scope == 3))) player.add(s);
-            } else if (!playerMenu && !(s.container instanceof ResultContainer) && !(s.container instanceof CraftingContainer)) {
+            } else if (!playerMenu && !isPhantomOutput(s)) {
                 other.add(s);
             }
         }
         return new Split(player, dev.lumenmc.tidyup.compat.LumenBackpacksCompat.filter(menu, dev.lumenmc.tidyup.compat.BackpackCompat.filter(menu, other)));
+    }
+
+    /**
+     * Output slots that only exist because of the inputs next to them (crafting results, the trade output of a merchant
+     * window). Moving or sorting one of them would create its item out of nothing, and the item totals check cannot tell,
+     * so they are never part of an operation. (The merchant output lives in the same container as its payment slots, so the
+     * container type alone does not catch it.)
+     */
+    static boolean isPhantomOutput(Slot s) {
+        return s.container instanceof ResultContainer || s.container instanceof CraftingContainer || s instanceof MerchantResultSlot;
     }
 
     public static boolean isLocked(long mask, int containerSlot) {

@@ -12,6 +12,8 @@ import net.fabricmc.loader.api.FabricLoader;
 public final class ServerConfig {
     private static final Gson GSON = new GsonBuilder().setPrettyPrinting().create();
     private static ServerConfig current = new ServerConfig();
+    /** The file on disk could not be read: keep a copy before the first save replaces it. */
+    private static boolean loadFailed;
 
     public boolean enabled = true;
     public int cooldownTicks = 2;
@@ -30,9 +32,21 @@ public final class ServerConfig {
 
     public static ServerConfig get() { return current; }
 
+    /** Fills in what a hand-edited or partial file can leave unusable (null lists, absurd cooldowns). */
+    public void sanitize() {
+        if (blockedMenus == null) blockedMenus = new ArrayList<>();
+        blockedMenus.removeIf(java.util.Objects::isNull);
+        cooldownTicks = Math.max(0, Math.min(200, cooldownTicks));
+    }
+
     public static void save() {
         try {
-            Files.writeString(FabricLoader.getInstance().getConfigDir().resolve("lumentidyup-server.json"), GSON.toJson(current));
+            Path file = FabricLoader.getInstance().getConfigDir().resolve("lumentidyup-server.json");
+            if (loadFailed) {
+                dev.lumenmc.tidyup.logic.BrokenFile.preserve(file);
+                loadFailed = false;
+            }
+            Files.writeString(file, GSON.toJson(current));
         } catch (Exception e) {
             dev.lumenmc.tidyup.LumenTidyUp.LOGGER.error("Could not save server config", e);
         }
@@ -43,12 +57,17 @@ public final class ServerConfig {
         try {
             if (Files.exists(file)) {
                 ServerConfig c = GSON.fromJson(Files.readString(file), ServerConfig.class);
-                if (c != null) current = c;
+                if (c != null) {
+                    c.sanitize();
+                    current = c;
+                }
+                loadFailed = false;
             } else {
                 Files.writeString(file, GSON.toJson(current));
             }
         } catch (Exception e) {
-            dev.lumenmc.tidyup.LumenTidyUp.LOGGER.error("Could not read {}; keeping defaults and NOT overwriting it", file, e);
+            loadFailed = true;
+            dev.lumenmc.tidyup.LumenTidyUp.LOGGER.error("Could not read {}; keeping the current values and NOT overwriting it (a copy is kept as .broken if a command saves)", file, e);
         }
     }
 }

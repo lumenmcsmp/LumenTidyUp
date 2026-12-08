@@ -57,13 +57,13 @@ public class LumenTidyUp implements ModInitializer {
         SortService.Result r;
         long now = player.level().getGameTime();
         Long until = COOLDOWN.get(player.getUUID());
-        if (!cfg.enabled || !player.isAlive() || player.isSpectator() || (until != null && now < until)) {
+        if (!cfg.enabled || !player.isAlive() || player.hasDisconnected() || player.isSpectator() || (until != null && now < until)) {
             r = new SortService.Result(SortService.REFUSED, 0);
         } else {
             COOLDOWN.put(player.getUUID(), now + cfg.cooldownTicks);
             r = SortService.run(player, req);
         }
-        if (ServerPlayNetworking.canSend(player, OpResult.TYPE)) {
+        if (!player.hasDisconnected() && ServerPlayNetworking.canSend(player, OpResult.TYPE)) {
             ServerPlayNetworking.send(player, new OpResult(req.op(), r.status(), r.moved()));
         }
         return r;

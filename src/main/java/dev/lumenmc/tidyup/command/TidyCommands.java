@@ -53,7 +53,7 @@ public final class TidyCommands {
         admin.then(Commands.literal("backpackrefill").then(Commands.argument("value", BoolArgumentType.bool()).executes(ctx -> {
             ServerConfig.get().backpackRefill = BoolArgumentType.getBool(ctx, "value");
             ServerConfig.save();
-            ctx.getSource().sendSuccess(() -> Component.translatable("lumentidyup.admin.backpack_refill", ServerConfig.get().backpackRefill), true);
+            ctx.getSource().sendSuccess(() -> Component.translatableWithFallback("lumentidyup.admin.backpack_refill", "Backpack refill (LumenBackpacks): %s", ServerConfig.get().backpackRefill), true);
             return 1;
         })));
         return root.then(admin);
@@ -68,9 +68,14 @@ public final class TidyCommands {
                 ctx.getSource().sendFailure(Component.literal("Open a container first."));
                 return 0;
             }
-            LumenTidyUp.handle(p, new OpRequest(p.containerMenu.containerId, op.id, scope, 0, 0L,
-                    List.of(), List.of(), List.of(), List.of()));
+            LumenTidyUp.handle(p, request(p, op, scope));
             return 1;
         });
+    }
+
+    /** The request a command stands for: no client options, but the locks a client with the mod reported (none otherwise). */
+    public static OpRequest request(ServerPlayer p, Op op, int scope) {
+        return new OpRequest(p.containerMenu.containerId, op.id, scope, 0, dev.lumenmc.tidyup.server.LockMasks.get(p.getUUID()),
+                List.of(), List.of(), List.of(), List.of());
     }
 }

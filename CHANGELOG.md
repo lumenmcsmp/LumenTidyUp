@@ -1,5 +1,14 @@
 # Changelog
 
+## 0.5.3
+- Fix (item duplication): sorting the container side of a villager / wandering trader window moved the trade preview into the second payment slot, giving the item without paying. The trade output slot is now never part of any operation.
+- Fix: a request with a side (scope) outside 0-3 is refused. Requests from a player who is already disconnecting are refused.
+- `/tidyup sort|fill|restock|transfer` now respect the locks reported by a client that has the mod.
+- Config: invalid or null values in `lumentidyup-client.json` / `lumentidyup-server.json` (a mistyped enum, `"blockedMenus": null`) fall back to defaults instead of breaking keys, screens or every operation. A file that cannot be read is copied to `<name>.broken` before anything saves over it (client, server and locks files).
+- A LumenBackpacks version that does not match the API now switches the integration off with a warning instead of throwing.
+- Tests: the server test warms up before timing the sort (best of 7), and the fuzz loops report how many runs really happened, which removes the intermittent "sort too slow" / "fuzz barely exercised: 0" failures.
+- Same network protocol as 0.5.2: client and server can be updated separately.
+
 ## 0.5.2
 - LumenBackpacks 0.4.0 (sizes 27/54/81/108 with scrolling): Sort / Fill / Restock / Transfer in the backpack window now act on the whole container, including the rows scrolled out of view, not only the 5 visible rows. The control row (scroll up/down, indicator, look, wear, switch, ender chest) and the power and tool slots are never touched; the scroll position does not change, and the full window state is resent after each operation. Ignored slots still apply to the rows shown.
 - Keybinds are now unbound by default; assign them in Controls. The options, lock and bypass keys used to default to N, C and B. Existing saved bindings in options.txt are kept.

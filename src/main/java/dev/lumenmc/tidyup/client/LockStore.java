@@ -18,6 +18,7 @@ import net.minecraft.client.Minecraft;
 public final class LockStore {
     private static final Gson GSON = new GsonBuilder().setPrettyPrinting().create();
     private static Map<String, TreeSet<Integer>> all;
+    private static boolean loadFailed;
 
     private LockStore() {}
 
@@ -28,9 +29,11 @@ public final class LockStore {
             all = new TreeMap<>();
             try {
                 if (Files.exists(file())) {
+                    loadFailed = true;
                     Map<String, TreeSet<Integer>> m = GSON.fromJson(Files.readString(file()),
                             new TypeToken<TreeMap<String, TreeSet<Integer>>>() {}.getType());
                     if (m != null) all = m;
+                    loadFailed = false;
                 }
             } catch (Exception e) {
                 // a broken file is left alone: we start empty and do not save until the next change
@@ -92,7 +95,12 @@ public final class LockStore {
 
     private static synchronized void save() {
         try {
-            Files.writeString(file(), GSON.toJson(all()));
+            Map<String, TreeSet<Integer>> data = all();
+            if (loadFailed) {
+                dev.lumenmc.tidyup.logic.BrokenFile.preserve(file());
+                loadFailed = false;
+            }
+            Files.writeString(file(), GSON.toJson(data));
         } catch (Exception e) {
             dev.lumenmc.tidyup.LumenTidyUp.LOGGER.error("Could not save locks", e);
         }

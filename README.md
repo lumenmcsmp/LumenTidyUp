@@ -15,7 +15,7 @@ An independent, from-scratch alternative inspired by the feature set of ClientSo
 ## How it works
 - **Server has LumenTidyUp:** one packet per operation. The server moves everything in one go, all-or-nothing: if item totals do not add up afterwards, the whole operation is rolled back.
 - **Server without LumenTidyUp:** the client falls back to ordinary click packets, a few per tick (`packetsPerTick`). Slower, same result.
-- **Client without LumenTidyUp:** `/tidyup sort|fill|restock|transfer` work on the menu you have open (no locks apply). Operators get `/tidyup admin reload|show|enabled|cooldown`.
+- **Client without LumenTidyUp:** `/tidyup sort|fill|restock|transfer` work on the menu you have open (no locks apply; a client that does have the mod keeps its locks). Operators get `/tidyup admin reload|show|enabled|cooldown`.
 
 ## Features
 - **Sort** with the same orders as ClientSort: creative inventory order, quantity, A-Z, item id, plus **custom rules** (`item:`, `tag:`, `mod:`, first match wins) and "always first / always last" item lists
@@ -52,7 +52,7 @@ Keybinds are unbound by default (0.5.2, project rule: no Lumen mod binds a defau
 ## Config
 - Client: `config/lumentidyup-client.json` (also the options screen: the Options key, once assigned, or Mod Menu). Shulkers (0.3.0): `useShulkers` (items go into shulkers that already hold them, never out), `sortInsideShulkers`, `shulkerExcludeUniform`. Sort puts shulkers last, grouped by content; the new button/op "inventory to shulkers" fills a container's shulkers (matching ones first, then empty). The request packet changed in 0.3.0, so client and server must both be 0.3.0.
 - Button placement (0.3.1): `buttonCorner` `GRID` (default) puts the buttons in a grid at an open container's top-left; any other corner (with `buttonsHorizontal` or vertical) puts them in one strip there instead. The lock mark is a circle: `lockMarkColor` (`#RRGGBB`), `lockMarkOpacity` (0-100) and `lockMarkRadius` (1-8), all in the options screen under Locks. Middle click sorts anywhere inside the window (the container side if there is one). Backpacks get an extra sort button on the window's top edge, and button strips are kept on screen. `backpackButtonOffsetX/Y` shift the buttons only while a backpack is open (e.g. to clear its addon toggles).
-- Server: `config/lumentidyup-server.json` (`enabled`, `cooldownTicks`, `blockedMenus`). A broken file is never overwritten.
+- Server: `config/lumentidyup-server.json` (`enabled`, `cooldownTicks`, `blockedMenus`). A broken file is never overwritten on load; if a command or screen saves later, the broken one is first copied to `.broken`.
 - Locks: `config/lumentidyup-locks.json`
 
 ## Building

@@ -35,7 +35,7 @@ public final class SortService {
     public static Result run(ServerPlayer player, OpRequest req) {
         AbstractContainerMenu menu = player.containerMenu;
         Op op = Op.byId(req.op());
-        if (op == null || menu.containerId != req.containerId() || !menu.stillValid(player)) return new Result(REFUSED, 0);
+        if (op == null || req.scope() < 0 || req.scope() > 3 || menu.containerId != req.containerId() || !menu.stillValid(player)) return new Result(REFUSED, 0);
         if (ServerConfig.get().blockedMenus.contains(menu.getClass().getName())) return new Result(REFUSED, 0);
 
         SlotScope.Split split = SlotScope.split(menu, player.getInventory(), req.scope(), req.lockedMask(), Set.copyOf(req.ignoredSlots()));

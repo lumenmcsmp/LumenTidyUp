@@ -16,6 +16,8 @@ import net.fabricmc.loader.api.FabricLoader;
 public final class ClientConfig {
     private static final Gson GSON = new GsonBuilder().setPrettyPrinting().create();
     private static ClientConfig current = new ClientConfig();
+    /** The file on disk could not be read: keep a copy before the first save replaces it. */
+    private static boolean loadFailed;
 
     public SortOrder sortOrder = SortOrder.CREATIVE;
     public SortOrder shiftSortOrder = SortOrder.QUANTITY;
@@ -91,23 +93,64 @@ public final class ClientConfig {
             if (Files.exists(file())) {
                 ClientConfig c = GSON.fromJson(Files.readString(file()), ClientConfig.class);
                 if (c != null) {
-                    c.packetsPerTick = Math.max(1, Math.min(200, c.packetsPerTick));
-                    if (c.buttonCorner == null) c.buttonCorner = ButtonCorner.BOTTOM_RIGHT;
-                    if (LockMark.parseColor(c.lockMarkColor) == null) c.lockMarkColor = "#D03030";
-                    c.lockMarkOpacity = Math.max(0, Math.min(100, c.lockMarkOpacity));
-                    c.lockMarkRadius = LockMark.clampRadius(c.lockMarkRadius);
+                    c.sanitize();
                     current = c;
                 }
+                loadFailed = false;
             } else {
                 save();
             }
         } catch (Exception e) {
-            dev.lumenmc.tidyup.LumenTidyUp.LOGGER.error("Could not read {}; using defaults and NOT overwriting it", file(), e);
+            loadFailed = true;
+            dev.lumenmc.tidyup.LumenTidyUp.LOGGER.error("Could not read {}; using defaults and NOT overwriting it (a copy is kept as .broken if the options are saved)", file(), e);
         }
+    }
+
+    /**
+     * A hand-edited file can leave nulls (an unknown enum name or an explicit null reads as null) that would crash a key press
+     * or a screen later. Everything unusable goes back to its default; valid values are kept.
+     */
+    public void sanitize() {
+        ClientConfig d = new ClientConfig();
+        if (sortOrder == null) sortOrder = d.sortOrder;
+        if (shiftSortOrder == null) shiftSortOrder = d.shiftSortOrder;
+        if (ctrlSortOrder == null) ctrlSortOrder = d.ctrlSortOrder;
+        if (altSortOrder == null) altSortOrder = d.altSortOrder;
+        startOverrideItems = cleanList(startOverrideItems);
+        endOverrideItems = cleanList(endOverrideItems);
+        customRules = cleanList(customRules);
+        if (buttonCorner == null) buttonCorner = ButtonCorner.BOTTOM_RIGHT;
+        if (LockMark.parseColor(lockMarkColor) == null) lockMarkColor = d.lockMarkColor;
+        lockMarkOpacity = Math.max(0, Math.min(100, lockMarkOpacity));
+        lockMarkRadius = LockMark.clampRadius(lockMarkRadius);
+        packetsPerTick = Math.max(1, Math.min(200, packetsPerTick));
+        autoOpDelay = Math.max(0, Math.min(200, autoOpDelay));
+        if (policies == null) policies = new TreeMap<>(d.policies);
+        policies.values().removeIf(java.util.Objects::isNull);
+        for (MenuPolicy p : policies.values()) {
+            MenuPolicy pd = new MenuPolicy();
+            if (p.sort == null) p.sort = pd.sort;
+            if (p.fill == null) p.fill = pd.fill;
+            if (p.restock == null) p.restock = pd.restock;
+            if (p.transfer == null) p.transfer = pd.transfer;
+            if (p.toShulkers == null) p.toShulkers = pd.toShulkers;
+            if (p.ignoredSlots == null) p.ignoredSlots = new java.util.TreeSet<>();
+            p.ignoredSlots.removeIf(java.util.Objects::isNull);
+        }
+    }
+
+    private static List<String> cleanList(List<String> in) {
+        List<String> out = new ArrayList<>();
+        if (in != null) for (String s : in) if (s != null) out.add(s);
+        return out;
     }
 
     public static void save() {
         try {
+            if (loadFailed) {
+                dev.lumenmc.tidyup.logic.BrokenFile.preserve(file());
+                loadFailed = false;
+            }
             Files.writeString(file(), GSON.toJson(current));
         } catch (Exception e) {
             dev.lumenmc.tidyup.LumenTidyUp.LOGGER.error("Could not save client config", e);
