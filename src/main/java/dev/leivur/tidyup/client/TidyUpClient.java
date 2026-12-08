@@ -127,32 +127,36 @@ public class TidyUpClient implements ClientModInitializer {
             LockStore.toggle(hovered.getContainerSlot());
             return false; // swallow so the item is not picked up
         });
-        ScreenEvents.afterExtract(acs).register((s, g, mx, my, dt) -> {
-            AbstractContainerScreenAccessor win = (AbstractContainerScreenAccessor) acs;
-            MenuPolicy pol = policy(acs.getMenu());
-            for (Slot slot : acs.getMenu().slots) {
-                int x = win.tidyup$leftPos() + slot.x, y = win.tidyup$topPos() + slot.y;
-                if (slot.container != mc.player.getInventory()) {
-                    if (pol.ignoredSlots.contains(slot.index)) g.outline(x, y, 16, 16, 0xAA4090D0); // ignored by TidyUp
-                    continue;
-                }
-                if (!LockStore.isLocked(slot.getContainerSlot())) continue;
-                ClientConfig cc = ClientConfig.get();
-                int mark = LockMark.argb(cc.lockMarkColor, cc.lockMarkOpacity);
-                if (slot.hasItem()) {
-                    if (cc.lockTintSlot) g.fill(x, y, x + 16, y + 16, (mark & 0x00FFFFFF) | ((((mark >>> 24) * 2 / 5) & 0xFF) << 24));
-                    // corner mark: a filled circle
-                    int rad = LockMark.clampRadius(cc.lockMarkRadius);
-                    int cx = x + 16 - rad, cy = y + rad; // inside the slot's top-right corner
-                    for (int dy = -rad; dy <= rad; dy++) {
-                        int w = LockMark.halfWidth(dy, rad);
-                        g.fill(cx - w, cy + dy, cx + w + 1, cy + dy + 1, mark);
-                    }
-                } else {
-                    g.outline(x, y, 16, 16, (mark & 0x00FFFFFF) | ((((mark >>> 24) * 2 / 3) & 0xFF) << 24)); // reserved, empty
-                }
+    }
+
+    /** Draws the lock marks. Called by {@link dev.leivur.tidyup.mixin.AbstractContainerScreenMixin} before the carried item
+     *  and the tooltip, so item previews (e.g. Easy Shulker Boxes) end up above the marks, not below them. */
+    public static void drawLocks(Minecraft mc, AbstractContainerScreen<?> acs, net.minecraft.client.gui.GuiGraphicsExtractor g) {
+        if (mc.player == null) return;
+        AbstractContainerScreenAccessor win = (AbstractContainerScreenAccessor) acs;
+        MenuPolicy pol = policy(acs.getMenu());
+        for (Slot slot : acs.getMenu().slots) {
+            int x = win.tidyup$leftPos() + slot.x, y = win.tidyup$topPos() + slot.y;
+            if (slot.container != mc.player.getInventory()) {
+                if (pol.ignoredSlots.contains(slot.index)) g.outline(x, y, 16, 16, 0xAA4090D0); // ignored by TidyUp
+                continue;
             }
-        });
+            if (!LockStore.isLocked(slot.getContainerSlot())) continue;
+            ClientConfig cc = ClientConfig.get();
+            int mark = LockMark.argb(cc.lockMarkColor, cc.lockMarkOpacity);
+            if (slot.hasItem()) {
+                if (cc.lockTintSlot) g.fill(x, y, x + 16, y + 16, (mark & 0x00FFFFFF) | ((((mark >>> 24) * 2 / 5) & 0xFF) << 24));
+                // corner mark: a filled circle
+                int rad = LockMark.clampRadius(cc.lockMarkRadius);
+                int cx = x + 16 - rad, cy = y + rad; // inside the slot's top-right corner
+                for (int dy = -rad; dy <= rad; dy++) {
+                    int w = LockMark.halfWidth(dy, rad);
+                    g.fill(cx - w, cy + dy, cx + w + 1, cy + dy + 1, mark);
+                }
+            } else {
+                g.outline(x, y, 16, 16, (mark & 0x00FFFFFF) | ((((mark >>> 24) * 2 / 3) & 0xFF) << 24)); // reserved, empty
+            }
+        }
     }
 
     private static KeyMapping key(String name, KeyMapping.Category cat) {

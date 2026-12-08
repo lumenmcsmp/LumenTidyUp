@@ -1,5 +1,8 @@
 # Changelog
 
+## 0.3.6
+- Fix: the lock marks were drawn over item previews (e.g. the shulker contents of Easy Shulker Boxes). They are now drawn before the carried item and the tooltip. Client-only, compatible with 0.3.5 servers.
+
 ## 0.3.5
 - Network channel ids now end in `_v2`. Clients on an older jar no longer share a channel with the server, so the mod stays inactive for them instead of causing a decode error. Client and server must both be 0.3.5.
 
